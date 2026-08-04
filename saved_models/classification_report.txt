@@ -1,0 +1,11 @@
+                              precision    recall  f1-score   support
+
+           Growth Monitoring     1.0000    1.0000    1.0000     18904
+       Nutrition Counselling     0.9981    0.9987    0.9984      7766
+ICDS Supplementary Nutrition     0.9970    0.9956    0.9963      3385
+         Therapeutic Feeding     0.9978    0.9978    0.9978      1807
+           Hospital Referral     0.9995    0.9995    0.9995      7461
+
+                    accuracy                         0.9992     39323
+                   macro avg     0.9985    0.9983    0.9984     39323
+                weighted avg     0.9992    0.9992    0.9992     39323

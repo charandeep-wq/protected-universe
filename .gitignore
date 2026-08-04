@@ -1,0 +1,5 @@
+dataset/
+venv/
+backend\database\__pycache__/
+frontend\node_modules/
+.vscode/
