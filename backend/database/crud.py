@@ -3,13 +3,21 @@
 # Malnutrition Risk Mapping & Intervention Recommender
 # =====================================================
 
+from datetime import datetime, timedelta
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from .models import (
     ChildPrediction,
     MalnutritionCaseRecord,
-    User
+    User,
+    NutritionPlanRecord,
+    GrowthMeasurementRecord,
+    GrowthFollowUpRecord,
+    Notification
 )
+
+
 
 
 # =====================================================
@@ -422,7 +430,10 @@ def create_user(
     email: str,
     phone: str,
     role: str,
-    hashed_password: str
+    hashed_password: str,
+    state: str = None,
+    district: str = None,
+    ward: str = None
 ) -> User:
 
     try:
@@ -437,7 +448,13 @@ def create_user(
 
             role=role,
 
-            hashed_password=hashed_password
+            hashed_password=hashed_password,
+            
+            state=state,
+
+            district=district,
+
+            ward=ward,
 
         )
 
@@ -549,3 +566,324 @@ def get_user_by_id(
         .first()
 
     )
+
+
+# =====================================================
+# NUTRITION PLAN CRUD OPERATIONS
+# =====================================================
+
+def create_nutrition_plan(
+    db: Session,
+    data: dict
+) -> NutritionPlanRecord:
+    try:
+        plan = NutritionPlanRecord(**data)
+        db.add(plan)
+        db.commit()
+        db.refresh(plan)
+        return plan
+    except Exception:
+        db.rollback()
+        raise
+
+
+def get_nutrition_plans(
+    db: Session
+) -> list[NutritionPlanRecord]:
+    return (
+        db.query(NutritionPlanRecord)
+        .order_by(NutritionPlanRecord.created_at.desc())
+        .all()
+    )
+
+
+def get_nutrition_plan_by_case_id(
+    db: Session,
+    case_id: str
+) -> NutritionPlanRecord | None:
+    return (
+        db.query(NutritionPlanRecord)
+        .filter(NutritionPlanRecord.case_id == case_id)
+        .order_by(NutritionPlanRecord.created_at.desc())
+        .first()
+    )
+
+
+def get_nutrition_plan_by_id(
+    db: Session,
+    plan_id: int
+) -> NutritionPlanRecord | None:
+    return (
+        db.query(NutritionPlanRecord)
+        .filter(NutritionPlanRecord.id == plan_id)
+        .first()
+    )
+
+
+def delete_nutrition_plan(
+    db: Session,
+    plan_id: int
+) -> bool:
+    try:
+        plan = (
+            db.query(NutritionPlanRecord)
+            .filter(NutritionPlanRecord.id == plan_id)
+            .first()
+        )
+        if plan is None:
+            return False
+        db.delete(plan)
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        raise
+
+
+# =====================================================
+# GROWTH MEASUREMENTS CRUD OPERATIONS
+# =====================================================
+
+def create_growth_measurement(
+    db: Session,
+    data: dict
+) -> GrowthMeasurementRecord:
+    try:
+        measurement = GrowthMeasurementRecord(**data)
+        db.add(measurement)
+        db.commit()
+        db.refresh(measurement)
+        return measurement
+    except Exception:
+        db.rollback()
+        raise
+
+
+def get_growth_measurements_by_case_id(
+    db: Session,
+    case_id: str
+) -> list[GrowthMeasurementRecord]:
+    return (
+        db.query(GrowthMeasurementRecord)
+        .filter(GrowthMeasurementRecord.case_id == case_id)
+        .order_by(GrowthMeasurementRecord.measurement_date.asc())
+        .all()
+    )
+
+
+def get_latest_growth_measurement(
+    db: Session,
+    case_id: str
+) -> GrowthMeasurementRecord | None:
+    return (
+        db.query(GrowthMeasurementRecord)
+        .filter(GrowthMeasurementRecord.case_id == case_id)
+        .order_by(GrowthMeasurementRecord.measurement_date.desc(), GrowthMeasurementRecord.id.desc())
+        .first()
+    )
+
+
+def delete_growth_measurement(
+    db: Session,
+    measurement_id: int
+) -> bool:
+    try:
+        record = (
+            db.query(GrowthMeasurementRecord)
+            .filter(GrowthMeasurementRecord.id == measurement_id)
+            .first()
+        )
+        if record is None:
+            return False
+        db.delete(record)
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        raise
+
+
+# =====================================================
+# GROWTH FOLLOW-UPS CRUD OPERATIONS
+# =====================================================
+
+def create_growth_followup(
+    db: Session,
+    data: dict
+) -> GrowthFollowUpRecord:
+    try:
+        followup = GrowthFollowUpRecord(**data)
+        db.add(followup)
+        db.commit()
+        db.refresh(followup)
+        return followup
+    except Exception:
+        db.rollback()
+        raise
+
+
+def get_growth_followups_by_case_id(
+    db: Session,
+    case_id: str
+) -> list[GrowthFollowUpRecord]:
+    return (
+        db.query(GrowthFollowUpRecord)
+        .filter(GrowthFollowUpRecord.case_id == case_id)
+        .order_by(GrowthFollowUpRecord.follow_up_date.desc())
+        .all()
+    )
+
+
+# =====================================================
+# NOTIFICATION CRUD OPERATIONS
+# =====================================================
+
+def create_notification(
+    db: Session,
+    data: dict
+) -> Notification:
+    try:
+        notification = Notification(**data)
+        db.add(notification)
+        db.commit()
+        db.refresh(notification)
+        return notification
+    except Exception as err:
+        db.rollback()
+        print(f"Error creating notification: {err}")
+        raise
+
+
+def get_user_notifications(
+    db: Session,
+    user_id: int | None = None,
+    unread_only: bool = False,
+    priority: str | None = None,
+    notification_type: str | None = None,
+    limit: int = 50,
+    offset: int = 0
+) -> list[Notification]:
+    query = db.query(Notification)
+
+    if user_id is not None:
+        query = query.filter(
+            or_(
+                Notification.user_id == user_id,
+                Notification.user_id.is_(None)
+            )
+        )
+
+    if unread_only:
+        query = query.filter(Notification.is_read == False)
+
+    if priority and priority.lower() != "all":
+        query = query.filter(Notification.priority == priority.lower())
+
+    if notification_type and notification_type.lower() != "all":
+        query = query.filter(Notification.type == notification_type.upper())
+
+    return (
+        query.order_by(Notification.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+
+def get_unread_notification_count(
+    db: Session,
+    user_id: int | None = None
+) -> int:
+    query = db.query(Notification).filter(Notification.is_read == False)
+    if user_id is not None:
+        query = query.filter(
+            or_(
+                Notification.user_id == user_id,
+                Notification.user_id.is_(None)
+            )
+        )
+    return query.count()
+
+
+def mark_notification_as_read(
+    db: Session,
+    notification_id: int,
+    user_id: int | None = None
+) -> Notification | None:
+    query = db.query(Notification).filter(Notification.id == notification_id)
+    if user_id is not None:
+        query = query.filter(
+            or_(
+                Notification.user_id == user_id,
+                Notification.user_id.is_(None)
+            )
+        )
+    notification = query.first()
+    if notification:
+        notification.is_read = True
+        db.commit()
+        db.refresh(notification)
+        return notification
+    return None
+
+
+def mark_all_notifications_as_read(
+    db: Session,
+    user_id: int | None = None
+) -> int:
+    query = db.query(Notification).filter(Notification.is_read == False)
+    if user_id is not None:
+        query = query.filter(
+            or_(
+                Notification.user_id == user_id,
+                Notification.user_id.is_(None)
+            )
+        )
+    updated_count = query.update({Notification.is_read: True}, synchronize_session=False)
+    db.commit()
+    return updated_count
+
+
+def delete_notification(
+    db: Session,
+    notification_id: int,
+    user_id: int | None = None
+) -> bool:
+    query = db.query(Notification).filter(Notification.id == notification_id)
+    if user_id is not None:
+        query = query.filter(
+            or_(
+                Notification.user_id == user_id,
+                Notification.user_id.is_(None)
+            )
+        )
+    notification = query.first()
+    if notification:
+        db.delete(notification)
+        db.commit()
+        return True
+    return False
+
+
+def has_recent_duplicate_notification(
+    db: Session,
+    notification_type: str,
+    user_id: int | None = None,
+    case_id: str | None = None,
+    time_window_minutes: int = 60
+) -> bool:
+    cutoff_time = datetime.utcnow() - timedelta(minutes=time_window_minutes)
+    query = db.query(Notification).filter(
+        Notification.type == notification_type,
+        Notification.created_at >= cutoff_time
+    )
+
+    if user_id is not None:
+        query = query.filter(Notification.user_id == user_id)
+
+    if case_id is not None:
+        query = query.filter(Notification.case_id == case_id)
+
+    return query.first() is not None
+
+

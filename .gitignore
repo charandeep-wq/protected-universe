@@ -1,5 +1,12 @@
+node_modules/
+frontend/node_modules/
 dataset/
 venv/
-backend\database\__pycache__/
-frontend\node_modules/
+backend/__pycache__/
+frontend/dist/
+frontend/build/
 .vscode/
+.env
+*.pyc
+__pycache__/
+

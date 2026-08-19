@@ -1,0 +1,19 @@
+{
+  "access_date": "2026-08-15",
+  "primary_sources": [
+    "Local Government Directory (LGD), Government of India (lgdirectory.gov.in)",
+    "Open Government Data (OGD) Platform India (data.gov.in)",
+    "National Family Health Survey (NFHS-5) District Factsheet, MoHFW",
+    "DataMeet India Municipal & Administrative Spatial Repository",
+    "Survey of India Administrative Boundary Data Portal"
+  ],
+  "total_states": 39,
+  "total_districts": 707,
+  "total_local_bodies": 2127,
+  "total_wards": 13475,
+  "file_formats": [
+    "CSV",
+    "GeoJSON",
+    "Excel"
+  ]
+}

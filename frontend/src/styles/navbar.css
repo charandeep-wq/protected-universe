@@ -1,0 +1,564 @@
+/* =========================================================
+   NUTRIMAP — PREMIUM TOP NAVBAR
+========================================================= */
+
+.top-navbar {
+  position: relative;
+
+  width: 100%;
+  min-height: 92px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 30px;
+
+  padding: 20px 0 18px;
+
+  border-bottom: 1px solid rgba(219, 232, 224, 0.75);
+
+  background: transparent;
+
+  animation: navbarFadeIn 0.5s ease both;
+
+  z-index: 20;
+}
+
+/* =========================================================
+   LEFT HEADING
+========================================================= */
+
+.navbar-heading {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 3px;
+}
+
+.navbar-eyebrow {
+  display: block;
+
+  margin-bottom: 2px;
+
+  color: #159457;
+
+  font-size: 8px;
+  font-weight: 850;
+
+  letter-spacing: 1.8px;
+  line-height: 1.2;
+}
+
+.navbar-heading h1 {
+  margin: 0;
+
+  color: #142c20;
+
+  font-size: clamp(25px, 2.2vw, 31px);
+  font-weight: 850;
+
+  letter-spacing: -1.1px;
+  line-height: 1.12;
+}
+
+.navbar-heading p {
+  margin: 3px 0 0;
+
+  color: #7d8d84;
+
+  font-size: 11px;
+  font-weight: 500;
+
+  line-height: 1.4;
+}
+
+/* =========================================================
+   RIGHT ACTION AREA
+========================================================= */
+
+.navbar-actions {
+  flex: 0 0 auto;
+
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+}
+
+/* =========================================================
+   SEARCH
+========================================================= */
+
+.navbar-search {
+  width: 190px;
+  height: 40px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 0 12px;
+
+  border: 1px solid #dfe9e3;
+  border-radius: 11px;
+
+  background: rgba(255, 255, 255, 0.92);
+
+  color: #819088;
+
+  box-shadow:
+    0 5px 16px rgba(25, 75, 48, 0.035);
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.navbar-search:focus-within {
+  border-color: #9ed4b4;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 0 0 3px rgba(34, 197, 94, 0.07),
+    0 7px 20px rgba(25, 75, 48, 0.055);
+}
+
+.navbar-search svg {
+  flex: 0 0 auto;
+
+  color: #71847a;
+}
+
+.navbar-search input {
+  width: 100%;
+
+  min-width: 0;
+
+  border: 0;
+  outline: 0;
+
+  background: transparent;
+
+  color: #294337;
+
+  font-family: inherit;
+
+  font-size: 10px;
+  font-weight: 550;
+}
+
+.navbar-search input::placeholder {
+  color: #a1ada6;
+}
+
+/* =========================================================
+   LOCATION
+========================================================= */
+
+.navbar-location {
+  height: 40px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 0 11px;
+
+  border: 1px solid #dfe9e3;
+  border-radius: 11px;
+
+  background: rgba(255, 255, 255, 0.92);
+
+  color: #5f7268;
+
+  font-family: inherit;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 5px 16px rgba(25, 75, 48, 0.03);
+
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.navbar-location:hover {
+  transform: translateY(-2px);
+
+  border-color: #bfdccc;
+
+  background: #ffffff;
+}
+
+.navbar-location > svg:first-child {
+  color: #159457;
+}
+
+.navbar-location > svg:last-child {
+  color: #87968e;
+}
+
+.navbar-location div {
+  display: flex;
+  flex-direction: column;
+
+  align-items: flex-start;
+
+  gap: 1px;
+}
+
+.navbar-location span {
+  color: #30483b;
+
+  font-size: 9px;
+  font-weight: 800;
+
+  line-height: 1.2;
+}
+
+.navbar-location small {
+  color: #94a199;
+
+  font-size: 7px;
+  font-weight: 600;
+
+  line-height: 1.2;
+}
+
+/* =========================================================
+   DATE
+========================================================= */
+
+.navbar-date {
+  height: 40px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  padding: 0 11px;
+
+  border: 1px solid #dfe9e3;
+  border-radius: 11px;
+
+  background: rgba(255, 255, 255, 0.92);
+
+  color: #586d61;
+
+  box-shadow:
+    0 5px 16px rgba(25, 75, 48, 0.03);
+}
+
+.navbar-date svg {
+  color: #159457;
+}
+
+.navbar-date span {
+  white-space: nowrap;
+
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* =========================================================
+   NOTIFICATION
+========================================================= */
+
+.navbar-notification {
+  position: relative;
+
+  width: 40px;
+  height: 40px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid #dfe9e3;
+  border-radius: 11px;
+
+  background: rgba(255, 255, 255, 0.92);
+
+  color: #50665a;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 5px 16px rgba(25, 75, 48, 0.03);
+
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.navbar-notification:hover {
+  transform: translateY(-2px);
+
+  border-color: #bfdccc;
+
+  background: #ffffff;
+
+  color: #159457;
+}
+
+.notification-dot {
+  position: absolute;
+
+  top: 8px;
+  right: 8px;
+
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: #22c55e;
+
+  box-shadow:
+    0 0 0 3px rgba(34, 197, 94, 0.12);
+}
+
+/* =========================================================
+   PROFILE
+========================================================= */
+
+.navbar-profile {
+  height: 40px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 3px 9px 3px 4px;
+
+  border: 1px solid #dfe9e3;
+  border-radius: 12px;
+
+  background: rgba(255, 255, 255, 0.92);
+
+  font-family: inherit;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 5px 16px rgba(25, 75, 48, 0.03);
+
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.navbar-profile:hover {
+  transform: translateY(-2px);
+
+  border-color: #bfdccc;
+
+  background: #ffffff;
+}
+
+.navbar-avatar {
+  width: 32px;
+  height: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 9px;
+
+  background:
+    linear-gradient(
+      145deg,
+      #16a34a,
+      #0f9a4a
+    );
+
+  color: #ffffff;
+
+  font-size: 11px;
+  font-weight: 850;
+
+  box-shadow:
+    0 5px 12px rgba(22, 163, 74, 0.16);
+}
+
+.navbar-profile-info {
+  min-width: 75px;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: flex-start;
+
+  gap: 1px;
+}
+
+.navbar-profile-info strong {
+  color: #263e32;
+
+  font-size: 9px;
+  font-weight: 800;
+
+  line-height: 1.2;
+}
+
+.navbar-profile-info span {
+  color: #8b9992;
+
+  font-size: 7px;
+  font-weight: 600;
+
+  line-height: 1.2;
+}
+
+.navbar-profile > svg {
+  color: #89978f;
+}
+
+/* =========================================================
+   ANIMATION
+========================================================= */
+
+@keyframes navbarFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1200px) {
+  .top-navbar {
+    gap: 18px;
+  }
+
+  .navbar-search {
+    width: 155px;
+  }
+
+  .navbar-profile-info {
+    display: none;
+  }
+
+  .navbar-profile {
+    padding-right: 5px;
+  }
+}
+
+/* =========================================================
+   SMALL TABLET
+========================================================= */
+
+@media (max-width: 900px) {
+  .top-navbar {
+    align-items: flex-start;
+
+    flex-direction: column;
+
+    padding: 18px 0;
+  }
+
+  .navbar-actions {
+    width: 100%;
+
+    flex-wrap: wrap;
+  }
+
+  .navbar-search {
+    flex: 1;
+    width: auto;
+    min-width: 180px;
+  }
+
+  .navbar-profile-info {
+    display: flex;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 600px) {
+  .top-navbar {
+    min-height: auto;
+
+    gap: 14px;
+
+    padding: 16px 0;
+  }
+
+  .navbar-eyebrow {
+    font-size: 7px;
+
+    letter-spacing: 1.4px;
+  }
+
+  .navbar-heading h1 {
+    font-size: 24px;
+
+    letter-spacing: -0.8px;
+  }
+
+  .navbar-heading p {
+    font-size: 10px;
+  }
+
+  .navbar-actions {
+    display: grid;
+
+    grid-template-columns: 1fr auto auto;
+
+    width: 100%;
+  }
+
+  .navbar-search {
+    width: 100%;
+
+    grid-column: 1 / -1;
+  }
+
+  .navbar-location {
+    flex: 1;
+  }
+
+  .navbar-date {
+    display: none;
+  }
+
+  .navbar-profile-info {
+    display: none;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITY
+========================================================= */
+
+.top-navbar button:focus-visible,
+.navbar-search input:focus-visible {
+  outline: 3px solid rgba(34, 197, 94, 0.18);
+
+  outline-offset: 2px;
+}

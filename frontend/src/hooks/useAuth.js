@@ -1,27 +1,28 @@
-function useAuth(){
+import {
+  useContext,
+} from "react";
 
-  const token =
-    localStorage.getItem(
-      "malnutrition_token"
+import {
+  AuthContext,
+} from "../context/AuthContext";
+
+
+function useAuth() {
+
+  const context =
+    useContext(AuthContext);
+
+
+  if (!context) {
+
+    throw new Error(
+      "useAuth must be used inside AuthProvider."
     );
 
-
-  const storedUser =
-    localStorage.getItem(
-      "malnutrition_user"
-    );
+  }
 
 
-  const user =
-    storedUser
-    ? JSON.parse(storedUser)
-    : null;
-
-
-  return {
-    user,
-    isAuthenticated: Boolean(token)
-  };
+  return context;
 
 }
 

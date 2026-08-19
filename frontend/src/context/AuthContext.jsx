@@ -1,252 +1,624 @@
 import {
   createContext,
   useEffect,
-  useState
+  useState,
 } from "react";
 
 import axios from "axios";
 
 
-// Create Context
+// =====================================================
+// AUTH CONTEXT
+// =====================================================
+
 export const AuthContext = createContext(null);
 
 
-// Backend URL
+// =====================================================
+// BACKEND URL
+// =====================================================
+
 const API_URL = "http://127.0.0.1:9099";
 
 
+// =====================================================
+// STORAGE KEYS
+// =====================================================
 
-export function AuthProvider({children}) {
-
-
-  const [user,setUser] = useState(null);
-
-  const [loading,setLoading] = useState(true);
-
+const TOKEN_KEY = "malnutrition_token";
+const USER_KEY = "malnutrition_user";
 
 
-  // ===============================
-  // LOAD SAVED USER
-  // ===============================
+// =====================================================
+// AXIOS INSTANCE
+// =====================================================
 
-  useEffect(()=>{
+const api = axios.create({
+  baseURL: API_URL,
+  timeout: 30000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
 
 
-    const savedUser =
-      localStorage.getItem(
-        "malnutrition_user"
+// =====================================================
+// AUTH PROVIDER
+// =====================================================
+
+export function AuthProvider({ children }) {
+
+  const [user, setUser] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+
+
+  // ===================================================
+  // LOAD AUTH SESSION
+  // ===================================================
+
+  useEffect(() => {
+
+    console.log("=================================");
+    console.log("AUTH INITIALIZATION");
+    console.log("=================================");
+
+
+    try {
+
+      const savedToken =
+        localStorage.getItem(TOKEN_KEY);
+
+      const savedUser =
+        localStorage.getItem(USER_KEY);
+
+
+      console.log(
+        "Saved token:",
+        Boolean(savedToken)
+      );
+
+      console.log(
+        "Saved user:",
+        savedUser
       );
 
 
-    if(savedUser){
+      // -----------------------------------------------
+      // BOTH TOKEN AND USER MUST EXIST
+      // -----------------------------------------------
 
-      setUser(
-        JSON.parse(savedUser)
+      if (savedToken && savedUser) {
+
+        try {
+
+          const parsedUser =
+            JSON.parse(savedUser);
+
+
+          if (
+            parsedUser &&
+            parsedUser.id &&
+            parsedUser.email &&
+            parsedUser.role
+          ) {
+
+            console.log(
+              "AUTH USER RESTORED:",
+              parsedUser
+            );
+
+            setUser(parsedUser);
+
+          } else {
+
+            console.warn(
+              "Saved user data is invalid."
+            );
+
+            localStorage.removeItem(
+              TOKEN_KEY
+            );
+
+            localStorage.removeItem(
+              USER_KEY
+            );
+
+          }
+
+        } catch (parseError) {
+
+          console.error(
+            "Failed to parse saved user:",
+            parseError
+          );
+
+          localStorage.removeItem(
+            TOKEN_KEY
+          );
+
+          localStorage.removeItem(
+            USER_KEY
+          );
+        }
+
+      } else {
+
+        console.log(
+          "NO VALID AUTH SESSION"
+        );
+
+      }
+
+    } catch (error) {
+
+      console.error(
+        "AUTH INITIALIZATION ERROR:",
+        error
+      );
+
+    } finally {
+
+      setLoading(false);
+
+    }
+
+  }, []);
+
+
+  // ===================================================
+  // NORMAL LOGIN
+  // ===================================================
+
+  const login = async (
+    email,
+    password
+  ) => {
+
+    console.log(
+      "================================="
+    );
+
+    console.log(
+      "NORMAL LOGIN"
+    );
+
+    console.log(
+      "================================="
+    );
+
+
+    try {
+
+      const response =
+        await api.post(
+          "/auth/login",
+          {
+            email,
+            password,
+          }
+        );
+
+
+      const data =
+        response.data;
+
+
+      console.log(
+        "Normal login response:",
+        data
+      );
+
+
+      if (
+        !data ||
+        !data.success ||
+        !data.access_token ||
+        !data.user
+      ) {
+
+        throw new Error(
+          "Invalid login response from server."
+        );
+
+      }
+
+
+      // -----------------------------------------------
+      // SAVE TOKEN
+      // -----------------------------------------------
+
+      localStorage.setItem(
+        TOKEN_KEY,
+        data.access_token
+      );
+
+
+      // -----------------------------------------------
+      // SAVE USER
+      // -----------------------------------------------
+
+      localStorage.setItem(
+        USER_KEY,
+        JSON.stringify(data.user)
+      );
+
+
+      // -----------------------------------------------
+      // UPDATE AUTH CONTEXT
+      // -----------------------------------------------
+
+      setUser(data.user);
+
+
+      console.log(
+        "NORMAL LOGIN SUCCESS"
+      );
+
+      console.log(
+        "User:",
+        data.user
+      );
+
+
+      return data;
+
+
+    } catch (error) {
+
+      console.error(
+        "NORMAL LOGIN ERROR:",
+        error
+      );
+
+      throw error;
+
+    }
+
+  };
+
+
+  // ===================================================
+  // GOOGLE LOGIN
+  // ===================================================
+
+  const googleLogin = async (
+    googleToken,
+    role
+  ) => {
+
+    console.log(
+      "================================="
+    );
+
+    console.log(
+      "GOOGLE LOGIN FROM AUTH CONTEXT"
+    );
+
+    console.log(
+      "================================="
+    );
+
+
+    console.log(
+      "Role:",
+      role
+    );
+
+    console.log(
+      "Token received:",
+      Boolean(googleToken)
+    );
+
+
+    // -----------------------------------------------
+    // VALIDATE TOKEN
+    // -----------------------------------------------
+
+    if (!googleToken) {
+
+      throw new Error(
+        "Google token is missing."
       );
 
     }
 
 
-    setLoading(false);
+    // -----------------------------------------------
+    // VALIDATE ROLE
+    // -----------------------------------------------
+
+    const validRoles = [
+      "healthcare",
+      "admin",
+      "parent",
+    ];
 
 
-  },[]);
+    if (
+      !validRoles.includes(role)
+    ) {
+
+      throw new Error(
+        "Invalid user role selected."
+      );
+
+    }
 
 
+    try {
 
-
-
-  // ===============================
-  // NORMAL LOGIN
-  // ===============================
-
-
-  const login = async(
-    email,
-    password
-  )=>{
-
-
-    const response =
-      await axios.post(
-
-        `${API_URL}/auth/login`,
-
-        {
-          email,
-          password
-        }
-
+      console.log(
+        "Calling backend Google login..."
       );
 
 
+      // ---------------------------------------------
+      // CALL FASTAPI
+      // ---------------------------------------------
 
-    const data =
-      response.data;
-
-
-
-    localStorage.setItem(
-
-      "malnutrition_token",
-
-      data.access_token
-
-    );
-
+      const response =
+        await api.post(
+          "/auth/google-login",
+          {
+            token: googleToken,
+            role: role,
+          }
+        );
 
 
-    localStorage.setItem(
-
-      "malnutrition_user",
-
-      JSON.stringify(
-        data.user
-      )
-
-    );
+      console.log(
+        "Backend Google login response received."
+      );
 
 
-
-    setUser(
-      data.user
-    );
+      const data =
+        response.data;
 
 
+      console.log(
+        "Google backend response:",
+        data
+      );
 
-    return data;
 
+      // ---------------------------------------------
+      // VALIDATE RESPONSE
+      // ---------------------------------------------
+
+      if (
+        !data ||
+        !data.success
+      ) {
+
+        throw new Error(
+          data?.message ||
+          "Google login failed."
+        );
+
+      }
+
+
+      if (
+        !data.access_token
+      ) {
+
+        throw new Error(
+          "Server did not return an access token."
+        );
+
+      }
+
+
+      if (
+        !data.user
+      ) {
+
+        throw new Error(
+          "Server did not return user information."
+        );
+
+      }
+
+
+      // ---------------------------------------------
+      // IMPORTANT
+      // USE DATABASE ROLE
+      // ---------------------------------------------
+
+      const loggedInUser =
+        data.user;
+
+
+      console.log(
+        "Authenticated Google user:",
+        loggedInUser
+      );
+
+      console.log(
+        "Database role:",
+        loggedInUser.role
+      );
+
+
+      // ---------------------------------------------
+      // SAVE JWT
+      // ---------------------------------------------
+
+      localStorage.setItem(
+        TOKEN_KEY,
+        data.access_token
+      );
+
+
+      // ---------------------------------------------
+      // SAVE USER
+      // ---------------------------------------------
+
+      localStorage.setItem(
+        USER_KEY,
+        JSON.stringify(loggedInUser)
+      );
+
+
+      console.log(
+        "Google token saved."
+      );
+
+      console.log(
+        "Google user saved."
+      );
+
+
+      // ---------------------------------------------
+      // UPDATE REACT AUTH STATE
+      // ---------------------------------------------
+
+      setUser(loggedInUser);
+
+
+      console.log(
+        "AUTH CONTEXT USER UPDATED:"
+      );
+
+      console.log(
+        loggedInUser
+      );
+
+
+      console.log(
+        "GOOGLE LOGIN SUCCESSFUL"
+      );
+
+
+      return data;
+
+
+    } catch (error) {
+
+      console.error(
+        "================================="
+      );
+
+      console.error(
+        "GOOGLE LOGIN AUTH CONTEXT ERROR"
+      );
+
+      console.error(
+        "================================="
+      );
+
+
+      console.error(
+        error
+      );
+
+
+      console.error(
+        "Response:",
+        error?.response?.data
+      );
+
+
+      console.error(
+        "Status:",
+        error?.response?.status
+      );
+
+
+      console.error(
+        "Message:",
+        error?.message
+      );
+
+
+      if (
+        error?.code ===
+        "ECONNABORTED"
+      ) {
+
+        console.error(
+          "BACKEND REQUEST TIMED OUT."
+        );
+
+      }
+
+
+      throw error;
+
+    }
 
   };
 
 
-
-
-
-
-
-  // ===============================
-  // GOOGLE LOGIN
-  // ===============================
-
-
-  const googleLogin = async(
-
-    googleToken,
-    role
-
-  )=>{
-
-
-    const response =
-      await axios.post(
-
-        `${API_URL}/auth/google-login`,
-
-        {
-
-          token:googleToken,
-
-          role:role
-
-        }
-
-      );
-
-
-
-    const data =
-      response.data;
-
-
-
-    localStorage.setItem(
-
-      "malnutrition_token",
-
-      data.access_token
-
-    );
-
-
-
-    localStorage.setItem(
-
-      "malnutrition_user",
-
-      JSON.stringify(
-        data.user
-      )
-
-    );
-
-
-
-    setUser(
-      data.user
-    );
-
-
-
-    return data;
-
-
-  };
-
-
-
-
-
-
-
-  // ===============================
+  // ===================================================
   // LOGOUT
-  // ===============================
+  // ===================================================
 
+  const logout = () => {
 
-  const logout=()=>{
-
-
-    localStorage.removeItem(
-      "malnutrition_token"
+    console.log(
+      "LOGGING OUT"
     );
 
 
     localStorage.removeItem(
-      "malnutrition_user"
+      TOKEN_KEY
+    );
+
+    localStorage.removeItem(
+      USER_KEY
     );
 
 
     setUser(null);
 
+  };
+
+
+  // ===================================================
+  // AUTH STATE
+  // ===================================================
+
+  const isAuthenticated =
+    Boolean(user);
+
+
+  // ===================================================
+  // CONTEXT VALUE
+  // ===================================================
+
+  const contextValue = {
+
+    user,
+
+    loading,
+
+    login,
+
+    googleLogin,
+
+    logout,
+
+    isAuthenticated,
 
   };
 
 
+  console.log(
+    "AUTH CONTEXT VALUE:",
+    contextValue
+  );
 
 
+  // ===================================================
+  // PROVIDER
+  // ===================================================
 
   return (
 
     <AuthContext.Provider
-
-      value={{
-
-        user,
-
-        login,
-
-        googleLogin,
-
-        logout,
-
-        loading,
-
-        isAuthenticated:
-          Boolean(user)
-
-      }}
-
+      value={contextValue}
     >
 
       {children}
@@ -254,6 +626,5 @@ export function AuthProvider({children}) {
     </AuthContext.Provider>
 
   );
-
 
 }

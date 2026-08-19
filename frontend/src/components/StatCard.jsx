@@ -1,42 +1,38 @@
+import React from "react";
+import "../styles/StatCard.css";
+
 function StatCard({
   icon,
   title,
   value,
   description,
-  type,
+  type = "green",
 }) {
-
   return (
+    <div className={`stat-card ${type}`}>
 
-    <div className="stat-card">
-
-      <div className={`stat-card-icon ${type}`}>
+      <div className="stat-card-icon">
         {icon}
       </div>
 
+      <div className="stat-card-content">
 
-      <div>
-
-        <p>
+        <p className="stat-card-title">
           {title}
         </p>
 
-
-        <h2>
+        <h2 className="stat-card-value">
           {value}
         </h2>
 
-
-        <span>
+        <span className="stat-card-description">
           {description}
         </span>
 
       </div>
 
     </div>
-
   );
 }
-
 
 export default StatCard;

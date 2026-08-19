@@ -1,0 +1,403 @@
+/* ==========================================================================
+   PREDICTION HISTORY DASHBOARD - GLASSMORPHIC STYLES
+   ========================================================================== */
+
+:root {
+  --ph-glass-bg: rgba(255, 255, 255, 0.88);
+  --ph-glass-border: rgba(226, 232, 240, 0.9);
+  --ph-glass-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+
+  --ph-primary: #0f766e;
+  --ph-primary-light: rgba(15, 118, 110, 0.08);
+
+  /* Risk Level Color Tokens */
+  --ph-risk-high: #ef4444;
+  --ph-risk-high-bg: rgba(239, 68, 68, 0.1);
+  --ph-risk-high-border: rgba(239, 68, 68, 0.25);
+
+  --ph-risk-mod: #f59e0b;
+  --ph-risk-mod-bg: rgba(245, 158, 11, 0.1);
+  --ph-risk-mod-border: rgba(245, 158, 11, 0.25);
+
+  --ph-risk-low: #10b981;
+  --ph-risk-low-bg: rgba(16, 185, 129, 0.1);
+  --ph-risk-low-border: rgba(16, 185, 129, 0.25);
+}
+
+.ph-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+/* --------------------------------------------------------------------------
+   STATISTICS OVERVIEW CARDS
+   -------------------------------------------------------------------------- */
+
+.ph-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 1024px) {
+  .ph-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 580px) {
+  .ph-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ph-stat-card {
+  background: var(--ph-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--ph-glass-border);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: var(--ph-glass-shadow);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: all 0.25s ease;
+}
+
+.ph-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.12);
+}
+
+.ph-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  flex-shrink: 0;
+}
+
+.ph-stat-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ph-stat-info span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.ph-stat-info h2 {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+/* --------------------------------------------------------------------------
+   FILTER & TOOLBAR CARD
+   -------------------------------------------------------------------------- */
+
+.ph-toolbar-card {
+  background: var(--ph-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--ph-glass-border);
+  border-radius: 20px;
+  padding: 20px 24px;
+  box-shadow: var(--ph-glass-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.ph-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 280px;
+  flex: 1;
+}
+
+.ph-search-icon {
+  position: absolute;
+  left: 14px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.ph-search-box input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 42px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 0.9rem;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.ph-search-box input:focus {
+  border-color: var(--ph-primary);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+}
+
+.ph-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+}
+
+.ph-filter-btn {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ph-filter-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.ph-filter-btn:hover:not(.active) {
+  color: #1e293b;
+}
+
+/* --------------------------------------------------------------------------
+   DATA TABLE CARD & WRAPPER
+   -------------------------------------------------------------------------- */
+
+.ph-table-card {
+  background: var(--ph-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--ph-glass-border);
+  border-radius: 20px;
+  box-shadow: var(--ph-glass-shadow);
+  overflow: hidden;
+}
+
+.ph-table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ph-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ph-table th {
+  background: #f8fafc;
+  padding: 16px 20px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ph-table td {
+  padding: 16px 20px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.ph-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.ph-table tbody tr:hover {
+  background: rgba(15, 118, 110, 0.03);
+}
+
+/* CASE ID CODE CHIP */
+.ph-code-chip {
+  display: inline-block;
+  padding: 3px 8px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-family: "Courier New", monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* BENEFICIARY CELL */
+.ph-beneficiary-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ph-avatar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--ph-primary-light);
+  color: var(--ph-primary);
+  flex-shrink: 0;
+}
+
+.ph-beneficiary-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ph-beneficiary-name {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ph-beneficiary-meta {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+/* RISK STATUS BADGES */
+.ph-risk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ph-risk-badge.high {
+  background: var(--ph-risk-high-bg);
+  border: 1px solid var(--ph-risk-high-border);
+  color: var(--ph-risk-high);
+}
+
+.ph-risk-badge.moderate {
+  background: var(--ph-risk-mod-bg);
+  border: 1px solid var(--ph-risk-mod-border);
+  color: var(--ph-risk-mod);
+}
+
+.ph-risk-badge.low {
+  background: var(--ph-risk-low-bg);
+  border: 1px solid var(--ph-risk-low-border);
+  color: var(--ph-risk-low);
+}
+
+/* CONFIDENCE PROGRESS BAR */
+.ph-confidence-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ph-conf-bar-bg {
+  width: 70px;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.ph-conf-bar-fill {
+  height: 100%;
+  background: var(--ph-primary);
+  border-radius: 3px;
+}
+
+.ph-conf-val {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* ACTION BUTTON */
+.ph-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ph-view-btn:hover {
+  background: var(--ph-primary);
+  border-color: var(--ph-primary);
+  color: #ffffff;
+}
+
+/* EMPTY / LOADING STATES */
+.ph-state-row {
+  text-align: center;
+  padding: 48px 20px !important;
+  color: #64748b;
+}
+
+.ph-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ph-empty-icon {
+  color: #cbd5e1;
+}
+
+.ph-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e2e8f0;
+  border-top-color: var(--ph-primary);
+  border-radius: 50%;
+  animation: ph-spin 0.8s linear infinite;
+  margin: 0 auto;
+}
+
+@keyframes ph-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

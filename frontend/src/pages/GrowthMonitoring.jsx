@@ -1,0 +1,291 @@
+import React, { useEffect, useState } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { Activity, UserCheck, AlertTriangle, RefreshCw, Plus, Search } from "lucide-react";
+
+import Navbar from "../components/Navbar";
+import Sidebar from "../components/Sidebar";
+
+import GrowthProfileCard from "../components/GrowthProfileCard";
+import GrowthCharts from "../components/GrowthCharts";
+import GrowthHistoryTable from "../components/GrowthHistoryTable";
+import GrowthAlertsCard from "../components/GrowthAlertsCard";
+import RecordMeasurementModal from "../components/RecordMeasurementModal";
+import ScheduleFollowUpModal from "../components/ScheduleFollowUpModal";
+
+import {
+  getGrowthSummary,
+  getGrowthHistory,
+  recordGrowthMeasurement,
+  deleteGrowthMeasurement,
+  scheduleFollowUp,
+  downloadGrowthPDF
+} from "../services/growthApi";
+
+import { API_BASE_URL } from "../api/api";
+import "../styles/GrowthMonitoring.css";
+
+function GrowthMonitoring() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const queryCaseId = searchParams.get("childId") || searchParams.get("caseId") || "";
+
+  const [registeredChildren, setRegisteredChildren] = useState([]);
+  const [selectedCaseId, setSelectedCaseId] = useState(queryCaseId);
+
+  const [summaryData, setSummaryData] = useState(null);
+  const [historyData, setHistoryData] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
+  const [isFollowUpModalOpen, setIsFollowUpModalOpen] = useState(false);
+
+  const [submittingRecord, setSubmittingRecord] = useState(false);
+  const [submittingFollowUp, setSubmittingFollowUp] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  // Fetch list of all registered children for selector
+  useEffect(() => {
+    fetchRegisteredChildren();
+  }, []);
+
+  // Sync selectedCaseId when query parameter changes
+  useEffect(() => {
+    if (queryCaseId) {
+      setSelectedCaseId(queryCaseId);
+    }
+  }, [queryCaseId]);
+
+  // Load child growth data whenever selectedCaseId changes
+  useEffect(() => {
+    if (selectedCaseId) {
+      loadChildData(selectedCaseId);
+    } else if (registeredChildren.length > 0) {
+      const defaultId = registeredChildren[0].case_id;
+      setSelectedCaseId(defaultId);
+      setSearchParams({ childId: defaultId });
+    } else {
+      setLoading(false);
+    }
+  }, [selectedCaseId, registeredChildren]);
+
+  const fetchRegisteredChildren = async () => {
+    try {
+      const token = localStorage.getItem("malnutrition_token");
+      const res = await fetch(`${API_BASE_URL}/predictions`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data.records || []);
+      if (res.ok && Array.isArray(list)) {
+        setRegisteredChildren(list);
+        if (!selectedCaseId && list.length > 0) {
+          setSelectedCaseId(list[0].case_id);
+        }
+      }
+
+    } catch (err) {
+      console.warn("Error loading children list:", err.message);
+    }
+  };
+
+  const loadChildData = async (caseId) => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const [summaryRes, historyRes] = await Promise.all([
+        getGrowthSummary(caseId),
+        getGrowthHistory(caseId)
+      ]);
+
+      if (summaryRes && summaryRes.success) setSummaryData(summaryRes);
+      if (historyRes && historyRes.success) setHistoryData(historyRes);
+    } catch (err) {
+      setError(err.message || "Failed to load child growth data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSelectChild = (e) => {
+    const caseId = e.target.value;
+    setSelectedCaseId(caseId);
+    setSearchParams({ childId: caseId });
+  };
+
+  const handleRecordMeasurement = async (payload) => {
+    try {
+      setSubmittingRecord(true);
+      await recordGrowthMeasurement(selectedCaseId, payload);
+      setIsRecordModalOpen(false);
+      await loadChildData(selectedCaseId);
+    } catch (err) {
+      alert(`Error recording measurement: ${err.message}`);
+    } finally {
+      setSubmittingRecord(false);
+    }
+  };
+
+  const handleDeleteMeasurement = async (measurementId) => {
+    try {
+      await deleteGrowthMeasurement(measurementId);
+      await loadChildData(selectedCaseId);
+    } catch (err) {
+      alert(`Error deleting measurement: ${err.message}`);
+    }
+  };
+
+  const handleScheduleFollowUp = async (payload) => {
+    try {
+      setSubmittingFollowUp(true);
+      await scheduleFollowUp(selectedCaseId, payload);
+      setIsFollowUpModalOpen(false);
+      alert("Follow-up monitoring visit scheduled successfully!");
+    } catch (err) {
+      alert(`Error scheduling follow-up: ${err.message}`);
+    } finally {
+      setSubmittingFollowUp(false);
+    }
+  };
+
+  const handleDownloadPDF = async () => {
+    try {
+      setDownloadingPdf(true);
+      await downloadGrowthPDF(selectedCaseId);
+    } catch (err) {
+      alert(`Error downloading report: ${err.message}`);
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  return (
+    <div className="dashboard-app-layout">
+      <Sidebar />
+
+      <main className="dashboard-main-content">
+        <Navbar
+          title="Growth Monitoring"
+          description="Track, record and monitor child growth over time."
+        />
+
+        <div className="growth-page-container">
+          {/* ==========================================
+              CHILD SELECTOR BAR
+              ========================================== */}
+          <div className="child-selector-card">
+            <div className="selector-left">
+              <UserCheck size={20} color="#0d9488" />
+              <span style={{ fontSize: "0.9rem", fontWeight: "700", color: "#334155" }}>
+                Select Registered Beneficiary:
+              </span>
+              <select
+                className="child-dropdown-select"
+                value={selectedCaseId}
+                onChange={handleSelectChild}
+              >
+                {registeredChildren.length === 0 && <option value="">No Registered Children Found</option>}
+                {registeredChildren.map((child) => (
+                  <option key={child.case_id} value={child.case_id}>
+                    {child.person_name || "Child"} ({child.case_id}) — {child.risk_category} [{child.intervention || "Growth Monitoring"}]
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              className="btn-action primary"
+              style={{ fontSize: "0.85rem", padding: "0.4rem 0.9rem" }}
+              onClick={() => setIsRecordModalOpen(true)}
+              disabled={!selectedCaseId}
+            >
+              <Plus size={16} /> + Record Measurement
+            </button>
+          </div>
+
+          {/* ERROR ALERT */}
+          {error && (
+            <div className="dash-alert alert-error" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <AlertTriangle size={18} />
+                <span>{error}</span>
+              </div>
+              <button
+                onClick={() => loadChildData(selectedCaseId)}
+                style={{ background: "#ef4444", color: "white", border: "none", padding: "0.4rem 0.8rem", borderRadius: "6px", fontWeight: "600", cursor: "pointer", display: "flex", alignItems: "center", gap: "0.4rem" }}
+              >
+                <RefreshCw size={14} /> Retry
+              </button>
+            </div>
+          )}
+
+          {/* LOADING STATE */}
+          {loading ? (
+            <div style={{ padding: "3rem", textAlign: "center", color: "#0f766e", fontWeight: "600" }}>
+              <RefreshCw size={32} className="map-spinner" style={{ margin: "0 auto 1rem auto" }} />
+              <p>Loading child growth monitoring profile & longitudinal history...</p>
+            </div>
+          ) : (
+            summaryData && (
+              <>
+                {/* ==========================================
+                    1. CHILD GROWTH PROFILE & AI BANNER
+                    ========================================== */}
+                <GrowthProfileCard
+                  summary={summaryData}
+                  onOpenRecordModal={() => setIsRecordModalOpen(true)}
+                  onOpenFollowUpModal={() => setIsFollowUpModalOpen(true)}
+                  onDownloadPDF={handleDownloadPDF}
+                  downloadingPdf={downloadingPdf}
+                />
+
+                {/* ==========================================
+                    2. GROWTH ALERTS & CLINICAL GUIDANCE
+                    ========================================== */}
+                <GrowthAlertsCard
+                  alerts={historyData?.summary_trend?.alerts || []}
+                  status={historyData?.summary_trend?.status || "Stable"}
+                />
+
+                {/* ==========================================
+                    3. LONGITUDINAL RECHARTS VISUALIZATION
+                    ========================================== */}
+                <GrowthCharts
+                  measurements={historyData?.measurements || []}
+                />
+
+                {/* ==========================================
+                    4. MEASUREMENT HISTORY TABLE
+                    ========================================== */}
+                <GrowthHistoryTable
+                  measurements={historyData?.measurements || []}
+                  onDeleteMeasurement={handleDeleteMeasurement}
+                />
+              </>
+            )
+          )}
+        </div>
+      </main>
+
+      {/* MODALS */}
+      <RecordMeasurementModal
+        isOpen={isRecordModalOpen}
+        onClose={() => setIsRecordModalOpen(false)}
+        onSubmit={handleRecordMeasurement}
+        submitting={submittingRecord}
+      />
+
+      <ScheduleFollowUpModal
+        isOpen={isFollowUpModalOpen}
+        onClose={() => setIsFollowUpModalOpen(false)}
+        onSubmit={handleScheduleFollowUp}
+        submitting={submittingFollowUp}
+      />
+    </div>
+  );
+}
+
+export default GrowthMonitoring;

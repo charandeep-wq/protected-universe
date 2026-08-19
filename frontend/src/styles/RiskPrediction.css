@@ -1,0 +1,657 @@
+/* ==========================================================================
+   RISK PREDICTION DASHBOARD - GLASSMORPHIC STYLES
+   ========================================================================== */
+
+:root {
+  --rp-glass-bg: rgba(255, 255, 255, 0.88);
+  --rp-glass-border: rgba(226, 232, 240, 0.9);
+  --rp-glass-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+  
+  --rp-primary: #0f766e;
+  --rp-primary-hover: #0d9488;
+  --rp-primary-light: rgba(15, 118, 110, 0.08);
+  --rp-primary-gradient: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #0284c7 100%);
+  
+  --rp-accent-blue: #0284c7;
+  --rp-accent-purple: #7c3aed;
+  
+  /* Risk Severity Tokens */
+  --rp-risk-high: #ef4444;
+  --rp-risk-high-bg: rgba(239, 68, 68, 0.1);
+  --rp-risk-high-border: rgba(239, 68, 68, 0.3);
+
+  --rp-risk-mod: #f59e0b;
+  --rp-risk-mod-bg: rgba(245, 158, 11, 0.1);
+  --rp-risk-mod-border: rgba(245, 158, 11, 0.3);
+
+  --rp-risk-low: #10b981;
+  --rp-risk-low-bg: rgba(16, 185, 129, 0.1);
+  --rp-risk-low-border: rgba(16, 185, 129, 0.3);
+}
+
+.rp-dashboard-container {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+/* --------------------------------------------------------------------------
+   HERO / HEADER SECTION
+   -------------------------------------------------------------------------- */
+
+.rp-hero-card {
+  position: relative;
+  background: var(--rp-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--rp-glass-border);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: var(--rp-glass-shadow);
+  overflow: hidden;
+}
+
+.rp-hero-card::before {
+  content: "";
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 260px;
+  height: 260px;
+  background: radial-gradient(circle, rgba(15, 118, 110, 0.12) 0%, rgba(2, 132, 199, 0.05) 50%, transparent 80%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.rp-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.rp-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: var(--rp-primary-light);
+  border: 1px solid rgba(15, 118, 110, 0.2);
+  border-radius: 20px;
+  color: var(--rp-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.rp-hero-title-group h1 {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 10px 0 6px;
+  letter-spacing: -0.02em;
+}
+
+.rp-hero-title-group p {
+  color: #64748b;
+  font-size: 0.95rem;
+  max-width: 680px;
+  line-height: 1.5;
+}
+
+.rp-preset-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rp-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  color: #334155;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+}
+
+.rp-preset-btn:hover {
+  background: #f8fafc;
+  border-color: var(--rp-primary);
+  color: var(--rp-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.12);
+}
+
+.rp-preset-btn.sparkle-btn {
+  background: var(--rp-primary-gradient);
+  border: none;
+  color: #ffffff;
+}
+
+.rp-preset-btn.sparkle-btn:hover {
+  opacity: 0.95;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.3);
+}
+
+.rp-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rp-reset-btn:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #ef4444;
+  transform: rotate(90deg);
+}
+
+/* --------------------------------------------------------------------------
+   LAYOUT GRID: FORM (LEFT) + REAL-TIME METRICS & CHARTS (RIGHT)
+   -------------------------------------------------------------------------- */
+
+.rp-content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .rp-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   FORM CARD & SECTIONS
+   -------------------------------------------------------------------------- */
+
+.rp-form-card {
+  background: var(--rp-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--rp-glass-border);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: var(--rp-glass-shadow);
+}
+
+.rp-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.rp-section-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--rp-primary-light);
+  color: var(--rp-primary);
+}
+
+.rp-section-header h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+
+.rp-section-header span {
+  font-size: 0.82rem;
+  color: #64748b;
+  font-weight: 500;
+  margin-left: auto;
+}
+
+/* PERSON TYPE SWITCHER PILLS */
+.rp-person-toggle-container {
+  margin-bottom: 24px;
+}
+
+.rp-person-toggle-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.rp-person-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  background: #f1f5f9;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+}
+
+.rp-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.rp-pill-btn.active {
+  background: #ffffff;
+  color: var(--rp-primary);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.rp-pill-btn:hover:not(.active) {
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* INPUT FORM GRID & FIELDS */
+.rp-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 640px) {
+  .rp-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rp-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rp-field-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.rp-field-group label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.rp-label-hint {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.rp-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rp-input-icon {
+  position: absolute;
+  left: 14px;
+  color: #94a3b8;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.rp-input-wrapper input,
+.rp-input-wrapper select {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px 0 42px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.92rem;
+  font-weight: 500;
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+.rp-input-wrapper select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+}
+
+.rp-input-unit {
+  position: absolute;
+  right: 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 3px 8px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.rp-input-wrapper input:focus,
+.rp-input-wrapper select:focus {
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+  background: #ffffff;
+}
+
+.rp-input-wrapper input:focus + .rp-input-icon,
+.rp-input-wrapper select:focus + .rp-input-icon {
+  color: var(--rp-primary);
+}
+
+/* ERROR NOTIFICATION */
+.rp-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  color: #991b1b;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+/* SUBMIT BUTTON */
+.rp-submit-btn {
+  width: 100%;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--rp-primary-gradient);
+  border: none;
+  border-radius: 16px;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.02rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 10px 24px -5px rgba(15, 118, 110, 0.4);
+}
+
+.rp-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -4px rgba(15, 118, 110, 0.5);
+  opacity: 0.96;
+}
+
+.rp-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.rp-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: rp-spin 0.8s linear infinite;
+}
+
+@keyframes rp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   RIGHT SIDEBAR: METRICS, LIVE MUAC GAUGE & ANALYTICS CHARTS
+   -------------------------------------------------------------------------- */
+
+.rp-metrics-column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.rp-metric-card {
+  background: var(--rp-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--rp-glass-border);
+  border-radius: 24px;
+  padding: 26px;
+  box-shadow: var(--rp-glass-shadow);
+}
+
+.rp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.rp-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+.rp-card-badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* REALTIME BMI & BIOMETRIC QUICK DISPLAY */
+.rp-bmi-box {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.rp-bmi-val {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--rp-primary);
+  line-height: 1;
+}
+
+.rp-bmi-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rp-bmi-status {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.rp-bmi-desc {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* LIVE MUAC GAUGE BAR */
+.rp-muac-gauge-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rp-muac-val-display {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.rp-muac-num {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.rp-muac-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.rp-muac-pill.severe {
+  background: var(--rp-risk-high-bg);
+  border: 1px solid var(--rp-risk-high-border);
+  color: var(--rp-risk-high);
+}
+
+.rp-muac-pill.concern {
+  background: var(--rp-risk-mod-bg);
+  border: 1px solid var(--rp-risk-mod-border);
+  color: var(--rp-risk-mod);
+}
+
+.rp-muac-pill.normal {
+  background: var(--rp-risk-low-bg);
+  border: 1px solid var(--rp-risk-low-border);
+  color: var(--rp-risk-low);
+}
+
+.rp-muac-pill.neutral {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #64748b;
+}
+
+.rp-muac-track {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+}
+
+.rp-muac-seg {
+  height: 100%;
+  transition: opacity 0.2s ease;
+}
+
+.rp-muac-seg.s1 {
+  width: 30%;
+  background: #ef4444;
+}
+
+.rp-muac-seg.s2 {
+  width: 25%;
+  background: #f59e0b;
+}
+
+.rp-muac-seg.s3 {
+  width: 45%;
+  background: #10b981;
+}
+
+.rp-muac-pointer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: #0f172a;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
+  border-radius: 2px;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* DATA COMPLETENESS PROGRESS BAR */
+.rp-progress-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rp-progress-bar-fill {
+  height: 100%;
+  background: var(--rp-primary-gradient);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* CHART CONTAINER */
+.rp-chart-wrapper {
+  width: 100%;
+  height: 220px;
+  margin-top: 10px;
+}
+
+.rp-chart-footer-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+}

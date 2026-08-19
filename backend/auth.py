@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from sqlalchemy.orm import Session
 
 from google.auth.transport import requests
@@ -49,11 +49,10 @@ VALID_ROLES = {
 
 
 # ==========================================================
-# GOOGLE LOGIN REQUEST MODEL
+# GOOGLE LOGIN / SIGNUP REQUEST
 # ==========================================================
 
 class GoogleLoginData(BaseModel):
-
     token: str = Field(
         ...,
         min_length=20,
@@ -63,10 +62,17 @@ class GoogleLoginData(BaseModel):
     role: str = Field(
         ...,
         min_length=1,
-        description="Role selected by the user",
+        description="Selected user role",
     )
-    # ==========================================================
-# NORMAL SIGNUP REQUEST MODEL
+
+    # Required when creating a healthcare account
+    state: str | None = None
+    district: str | None = None
+    ward: str | None = None
+
+
+# ==========================================================
+# NORMAL SIGNUP REQUEST
 # ==========================================================
 
 class SignupData(BaseModel):
@@ -74,253 +80,232 @@ class SignupData(BaseModel):
     full_name: str = Field(
         ...,
         min_length=2,
-        max_length=100
+        max_length=100,
     )
 
-    email: str = Field(
-        ...,
-        min_length=5,
-        max_length=150
-    )
+    email: EmailStr
 
     phone: str = Field(
         ...,
         min_length=5,
-        max_length=20
+        max_length=20,
     )
 
     password: str = Field(
         ...,
         min_length=6,
-        max_length=100
+        max_length=100,
     )
 
     role: str = Field(
         ...,
-        min_length=1
+        min_length=1,
     )
+
+    state: str | None = None
+    district: str | None = None
+    ward: str | None = None
 
 
 # ==========================================================
-# NORMAL LOGIN REQUEST MODEL
+# NORMAL LOGIN REQUEST
 # ==========================================================
 
 class LoginData(BaseModel):
 
-    email: str = Field(
-        ...,
-        min_length=5,
-        max_length=150
-    )
+    email: EmailStr
 
     password: str = Field(
         ...,
         min_length=6,
-        max_length=100
+        max_length=100,
     )
 
+
 # ==========================================================
-# NORMAL EMAIL/PASSWORD SIGNUP ENDPOINT
+# HELPER — CLEAN ROLE
+# ==========================================================
+
+def clean_role(role: str) -> str:
+
+    cleaned_role = role.strip().lower()
+
+    if cleaned_role not in VALID_ROLES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Invalid user role: '{cleaned_role}'. "
+                "Allowed roles are: healthcare, admin, parent."
+            ),
+        )
+
+    return cleaned_role
+
+
+# ==========================================================
+# HELPER — HEALTHCARE LOCATION
+# ==========================================================
+
+def validate_healthcare_location(
+    role: str,
+    state: str | None,
+    district: str | None,
+    ward: str | None,
+):
+
+    if role != "healthcare":
+        return None, None, None
+
+    clean_state = state.strip() if state else ""
+    clean_district = district.strip() if district else ""
+    clean_ward = ward.strip() if ward else ""
+
+    if not clean_state:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="State is required for healthcare workers.",
+        )
+
+    if not clean_district:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="District is required for healthcare workers.",
+        )
+
+    if not clean_ward:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ward is required for healthcare workers.",
+        )
+
+    return (
+        clean_state,
+        clean_district,
+        clean_ward,
+    )
+
+
+# ==========================================================
+# HELPER — CREATE JWT
+# ==========================================================
+
+def create_user_token(user):
+
+    return create_access_token(
+        {
+            "user_id": user.id,
+            "email": user.email,
+            "role": user.role,
+        }
+    )
+
+
+# ==========================================================
+# HELPER — USER RESPONSE
+# ==========================================================
+
+def build_user_response(user):
+
+    return {
+        "id": user.id,
+        "full_name": user.full_name,
+        "email": user.email,
+        "phone": user.phone,
+        "role": user.role,
+        "state": getattr(user, "state", None),
+        "district": getattr(user, "district", None),
+        "ward": getattr(user, "ward", None),
+    }
+
+
+# ==========================================================
+# NORMAL EMAIL/PASSWORD SIGNUP
 # ==========================================================
 
 @router.post(
     "/signup",
-    tags=["Authentication"]
+    tags=["Authentication"],
 )
 def signup(
     data: SignupData,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
     try:
 
         print("\n" + "=" * 60)
-        print("NORMAL SIGNUP REQUEST RECEIVED")
+        print("NORMAL SIGNUP REQUEST")
         print("=" * 60)
 
-        print(
-            "Full name:",
-            repr(data.full_name)
-        )
-
-        print(
-            "Email:",
-            repr(data.email)
-        )
-
-        print(
-            "Phone:",
-            repr(data.phone)
-        )
-
-        print(
-            "Role received:",
-            repr(data.role)
-        )
-
-        print(
-            "Password length:",
-            len(data.password)
-        )
-
-        print("=" * 60)
-
-
-        # ==================================================
+        # --------------------------------------------------
         # CLEAN DATA
-        # ==================================================
+        # --------------------------------------------------
 
-        full_name = (
-            data.full_name
-            .strip()
+        full_name = data.full_name.strip()
+        email = str(data.email).strip().lower()
+        phone = data.phone.strip()
+        role = clean_role(data.role)
+
+        # --------------------------------------------------
+        # HEALTHCARE LOCATION
+        # --------------------------------------------------
+
+        state, district, ward = validate_healthcare_location(
+            role=role,
+            state=data.state,
+            district=data.district,
+            ward=data.ward,
         )
 
-        email = (
-            data.email
-            .strip()
-            .lower()
-        )
+        print("Full name:", full_name)
+        print("Email:", email)
+        print("Phone:", phone)
+        print("Role:", role)
 
-        phone = (
-            data.phone
-            .strip()
-        )
+        if role == "healthcare":
+            print("State:", state)
+            print("District:", district)
+            print("Ward:", ward)
 
-        role = (
-            data.role
-            .strip()
-            .lower()
-        )
-
-
-        # ==================================================
-        # VALIDATE ROLE
-        # ==================================================
-
-        print(
-            "Cleaned role:",
-            repr(role)
-        )
-
-        print(
-            "Allowed roles:",
-            VALID_ROLES
-        )
-
-
-        if role not in VALID_ROLES:
-
-            print(
-                "INVALID ROLE RECEIVED:",
-                repr(role)
-            )
-
-            raise HTTPException(
-                status_code=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
-                detail=(
-                    f"Invalid user role: '{role}'. "
-                    "Allowed roles are: "
-                    "healthcare, admin, parent."
-                )
-            )
-
-
-        # ==================================================
-        # VALIDATE FULL NAME
-        # ==================================================
+        # --------------------------------------------------
+        # VALIDATE NAME
+        # --------------------------------------------------
 
         if len(full_name) < 2:
-
             raise HTTPException(
-                status_code=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
-                detail=(
-                    "Full name must contain "
-                    "at least 2 characters."
-                )
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Full name must contain at least 2 characters.",
             )
 
-
-        # ==================================================
-        # VALIDATE EMAIL
-        # ==================================================
-
-        if (
-            "@" not in email
-            or
-            "." not in email.split("@")[-1]
-        ):
-
-            raise HTTPException(
-                status_code=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
-                detail=(
-                    "Please enter a valid "
-                    "email address."
-                )
-            )
-
-
-        # ==================================================
-        # VALIDATE PHONE
-        # ==================================================
-
-        if len(phone) < 5:
-
-            raise HTTPException(
-                status_code=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
-                detail=(
-                    "Please enter a valid "
-                    "phone number."
-                )
-            )
-
-
-        # ==================================================
+        # --------------------------------------------------
         # CHECK EXISTING USER
-        # ==================================================
+        # --------------------------------------------------
 
-        existing_user = (
-            get_user_by_email(
-                db,
-                email
-            )
+        existing_user = get_user_by_email(
+            db,
+            email,
         )
-
 
         if existing_user:
-
             raise HTTPException(
-                status_code=(
-                    status.HTTP_409_CONFLICT
-                ),
+                status_code=status.HTTP_409_CONFLICT,
                 detail=(
-                    "An account with this email "
-                    "already exists. Please login."
-                )
+                    "An account with this email already exists. "
+                    "Please login."
+                ),
             )
 
-
-        # ==================================================
+        # --------------------------------------------------
         # HASH PASSWORD
-        # ==================================================
+        # --------------------------------------------------
 
-        hashed_password = (
-            password_context.hash(
-                data.password
-            )
+        hashed_password = password_context.hash(
+            data.password
         )
 
-
-        # ==================================================
+        # --------------------------------------------------
         # CREATE USER
-        # ==================================================
+        # --------------------------------------------------
 
         user = create_user(
             db=db,
@@ -328,375 +313,190 @@ def signup(
             email=email,
             phone=phone,
             role=role,
-            hashed_password=(
-                hashed_password
-            )
+            hashed_password=hashed_password,
+            state=state,
+            district=district,
+            ward=ward,
         )
 
+        print("NEW USER CREATED:", user.email)
+        print("USER ROLE:", user.role)
 
-        print(
-            "NEW USER CREATED:",
-            user.email
-        )
+        # --------------------------------------------------
+        # CREATE JWT
+        # --------------------------------------------------
 
-        print(
-            "USER ROLE:",
-            user.role
-        )
+        access_token = create_user_token(user)
 
+        print("NORMAL SIGNUP SUCCESSFUL")
+        print("=" * 60)
 
-        # ==================================================
-        # CREATE JWT TOKEN
-        # ==================================================
-
-        access_token = (
-            create_access_token(
-                {
-                    "user_id": (
-                        user.id
-                    ),
-
-                    "email": (
-                        user.email
-                    ),
-
-                    "role": (
-                        user.role
-                    )
-                }
-            )
-        )
-
-
-        print(
-            "NORMAL SIGNUP SUCCESSFUL"
-        )
-
-        print(
-            "=" * 60
-        )
-
-
-        # ==================================================
-        # RETURN SUCCESS RESPONSE
-        # ==================================================
+        # --------------------------------------------------
+        # RESPONSE
+        # --------------------------------------------------
 
         return {
-
             "success": True,
-
-            "message": (
-                "Account created successfully"
-            ),
-
-            "access_token": (
-                access_token
-            ),
-
-            "token_type": (
-                "bearer"
-            ),
-
-            "user": {
-
-                "id": (
-                    user.id
-                ),
-
-                "full_name": (
-                    user.full_name
-                ),
-
-                "email": (
-                    user.email
-                ),
-
-                "phone": (
-                    user.phone
-                ),
-
-                "role": (
-                    user.role
-                )
-
-            }
-
+            "message": "Account created successfully",
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": build_user_response(user),
         }
 
-
-    # ======================================================
-    # KEEP FASTAPI ERRORS
-    # ======================================================
-
     except HTTPException:
-
         raise
-
-
-    # ======================================================
-    # UNEXPECTED ERROR
-    # ======================================================
 
     except Exception as error:
 
         db.rollback()
 
-        print(
-            "\nNORMAL SIGNUP SERVER ERROR:"
-        )
-
-        print(
-            repr(error)
-        )
-
-        print(
-            "=" * 60
-        )
-
+        print("\nNORMAL SIGNUP SERVER ERROR:")
+        print(repr(error))
+        print("=" * 60)
 
         raise HTTPException(
-            status_code=(
-                status.HTTP_500_INTERNAL_SERVER_ERROR
-            ),
-            detail=(
-                "Account creation failed. "
-                "Check the backend terminal."
-            )
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Account creation failed. Check the backend terminal.",
         )
+
+
 # ==========================================================
-# NORMAL EMAIL/PASSWORD LOGIN ENDPOINT
+# NORMAL EMAIL/PASSWORD LOGIN
 # ==========================================================
 
 @router.post(
     "/login",
-    tags=["Authentication"]
+    tags=["Authentication"],
 )
 def login(
     data: LoginData,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
     try:
 
         print("\n" + "=" * 60)
-        print("NORMAL LOGIN REQUEST RECEIVED")
+        print("NORMAL LOGIN REQUEST")
         print("=" * 60)
 
-        # ==================================================
+        # --------------------------------------------------
         # CLEAN EMAIL
-        # ==================================================
+        # --------------------------------------------------
 
-        email = (
-            data.email
-            .strip()
-            .lower()
-        )
+        email = str(data.email).strip().lower()
 
-        print(
-            "Login email:",
-            email
-        )
+        print("Login email:", email)
 
-        # ==================================================
+        # --------------------------------------------------
         # FIND USER
-        # ==================================================
+        # --------------------------------------------------
 
         user = get_user_by_email(
             db,
-            email
+            email,
         )
-        print(
-    "User found:",
-    user is not None
-)
-        if user is not None:
-            print(
-        "Database email:",
-        user.email
-    )
-            print(
-        "User role:",
-        user.role
-    )
 
-        # ==================================================
-        # CHECK USER EXISTS
-        # ==================================================
+        print("User found:", user is not None)
+
+        # --------------------------------------------------
+        # USER NOT FOUND
+        # --------------------------------------------------
 
         if user is None:
-
             raise HTTPException(
-                status_code=(
-                    status.HTTP_401_UNAUTHORIZED
-                ),
-                detail=(
-                    "Invalid email or password."
-                )
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid email or password.",
             )
 
-        # ==================================================
-        # CHECK ACCOUNT STATUS
-        # ==================================================
+        print("Database email:", user.email)
+        print("User role:", user.role)
 
-        if user.is_active != 1:
+        # --------------------------------------------------
+        # ACCOUNT STATUS
+        # --------------------------------------------------
 
+        if not getattr(user, "is_active", 1):
             raise HTTPException(
-                status_code=(
-                    status.HTTP_403_FORBIDDEN
-                ),
+                status_code=status.HTTP_403_FORBIDDEN,
                 detail=(
                     "This account is inactive. "
                     "Please contact the administrator."
-                )
+                ),
             )
 
-        # ==================================================
+        # --------------------------------------------------
+        # GOOGLE-ONLY ACCOUNT
+        # --------------------------------------------------
+
+        if user.phone == "GOOGLE":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "This account was created using Google Sign-In. "
+                    "Please continue with Google."
+                ),
+            )
+
+        # --------------------------------------------------
         # VERIFY PASSWORD
-        # ==================================================
+        # --------------------------------------------------
 
-        password_is_correct = (
-            password_context.verify(
-                data.password,
-                user.hashed_password
-            )
+        password_is_correct = password_context.verify(
+            data.password,
+            user.hashed_password,
         )
+
         print(
-    "Password correct:",
-    password_is_correct
-)
+            "Password correct:",
+            password_is_correct,
+        )
 
         if not password_is_correct:
-
             raise HTTPException(
-                status_code=(
-                    status.HTTP_401_UNAUTHORIZED
-                ),
-                detail=(
-                    "Invalid email or password."
-                )
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid email or password.",
             )
 
-        # ==================================================
-        # CREATE JWT ACCESS TOKEN
-        # ==================================================
+        # --------------------------------------------------
+        # CREATE JWT
+        # --------------------------------------------------
 
-        access_token = (
-            create_access_token(
-                {
-                    "user_id": user.id,
+        access_token = create_user_token(user)
 
-                    "email": user.email,
+        print("NORMAL LOGIN SUCCESSFUL")
+        print("User:", user.email)
+        print("Role:", user.role)
+        print("=" * 60)
 
-                    "role": user.role
-                }
-            )
-        )
-
-        print(
-            "NORMAL LOGIN SUCCESSFUL:"
-        )
-
-        print(
-            "User:",
-            user.email
-        )
-
-        print(
-            "Role:",
-            user.role
-        )
-
-        print(
-            "=" * 60
-        )
-
-        # ==================================================
-        # RETURN LOGIN RESPONSE
-        # ==================================================
+        # --------------------------------------------------
+        # RESPONSE
+        # --------------------------------------------------
 
         return {
-
             "success": True,
-
-            "message": (
-                "Login successful"
-            ),
-
-            "access_token": (
-                access_token
-            ),
-
-            "token_type": (
-                "bearer"
-            ),
-
-            "user": {
-
-                "id": (
-                    user.id
-                ),
-
-                "full_name": (
-                    user.full_name
-                ),
-
-                "email": (
-                    user.email
-                ),
-
-                "phone": (
-                    user.phone
-                ),
-
-                "role": (
-                    user.role
-                )
-
-            }
-
+            "message": "Login successful",
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": build_user_response(user),
         }
 
-
-    # ======================================================
-    # KEEP FASTAPI HTTP ERRORS
-    # ======================================================
-
     except HTTPException:
-
         raise
-
-
-    # ======================================================
-    # UNEXPECTED SERVER ERROR
-    # ======================================================
 
     except Exception as error:
 
-        print(
-            "\nNORMAL LOGIN SERVER ERROR:"
-        )
-
-        print(
-            repr(error)
-        )
-
-        print(
-            "=" * 60
-        )
+        print("\nNORMAL LOGIN SERVER ERROR:")
+        print(repr(error))
+        print("=" * 60)
 
         raise HTTPException(
-            status_code=(
-                status.HTTP_500_INTERNAL_SERVER_ERROR
-            ),
-            detail=(
-                "Login failed. "
-                "Check the backend terminal."
-            )
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Login failed. Check the backend terminal.",
         )
 
 
 # ==========================================================
-# GOOGLE LOGIN ENDPOINT
+# GOOGLE LOGIN
 # ==========================================================
 
 @router.post(
@@ -710,60 +510,70 @@ def google_login(
 
     try:
 
-        # ==================================================
-        # VALIDATE USER ROLE
-        # ==================================================
-
-        role = data.role.strip().lower()
-
-        if role not in VALID_ROLES:
-
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=(
-                    "Invalid user role. "
-                    "Allowed roles are: "
-                    "healthcare, admin, parent."
-                ),
-            )
-
-
-        # ==================================================
-        # GOOGLE LOGIN DEBUG INFORMATION
-        # ==================================================
-
         print("\n" + "=" * 60)
+        print("GOOGLE LOGIN REQUEST")
+        print("=" * 60)
 
-        print(
-            "GOOGLE LOGIN REQUEST RECEIVED"
-        )
+        # --------------------------------------------------
+        # ROLE FROM FRONTEND
+        # --------------------------------------------------
+
+        selected_role = clean_role(data.role)
 
         print(
             "Selected role:",
-            role,
+            selected_role,
         )
 
-
-        # ==================================================
+        # --------------------------------------------------
         # VERIFY GOOGLE ID TOKEN
-        # ==================================================
+        # --------------------------------------------------
+        # VERIFY GOOGLE ID TOKEN / ACCESS TOKEN
+        # --------------------------------------------------
 
-        google_user = (
-            id_token.verify_oauth2_token(
+        print("STEP 1: Starting Google token verification...")
+        print("STEP 2: Token received:", bool(data.token))
+        print("STEP 3: Starting Google verification...")
+
+        google_user = None
+
+        # Attempt 1: Standard ID Token verification
+        try:
+            google_user = id_token.verify_oauth2_token(
                 data.token,
                 requests.Request(),
                 GOOGLE_CLIENT_ID,
             )
-        )
+            print("STEP 4: Google ID Token verification completed")
+        except Exception as id_err:
+            print("ID Token verification failed, trying Google UserInfo API with access token...", repr(id_err))
+            # Attempt 2: OAuth2 Access Token verification via Google userinfo endpoint
+            try:
+                import urllib.request
+                import json
 
+                userinfo_req = urllib.request.Request(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    headers={"Authorization": f"Bearer {data.token}"},
+                )
+                with urllib.request.urlopen(userinfo_req, timeout=10) as resp:
+                    google_user = json.loads(resp.read().decode("utf-8"))
+                    google_user["email_verified"] = google_user.get("email_verified", True)
+                    print("STEP 4: Google UserInfo API verification completed")
+            except Exception as access_err:
+                print("Access Token verification failed:", repr(access_err))
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid or expired Google authentication token.",
+                )
 
-        # ==================================================
-        # EXTRACT GOOGLE USER INFORMATION
-        # ==================================================
+        print("Google user data payload:", google_user)
 
-        email = google_user.get(
-            "email"
-        )
+        # --------------------------------------------------
+        # GOOGLE USER DATA
+        # --------------------------------------------------
+
+        email = google_user.get("email")
 
         name = google_user.get(
             "name",
@@ -775,182 +585,134 @@ def google_login(
             False,
         )
 
-
-        # ==================================================
-        # VALIDATE GOOGLE ACCOUNT
-        # ==================================================
+        # --------------------------------------------------
+        # VALIDATE EMAIL
+        # --------------------------------------------------
 
         if not email:
-
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=(
-                    "Google account did not "
-                    "provide an email address."
+                    "Google account did not provide "
+                    "an email address."
                 ),
             )
-
 
         if not email_verified:
-
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=(
-                    "The Google email address "
-                    "is not verified."
-                ),
+                detail="The Google email address is not verified.",
             )
-
-
-        # ==================================================
-        # NORMALIZE EMAIL
-        # ==================================================
 
         email = email.strip().lower()
 
+        print("Google email:", email)
+        print("Google name:", name)
 
-        print(
-            "Google user email:",
-            email,
-        )
-
-        print(
-            "Google user name:",
-            name,
-        )
-
-
-        # ==================================================
-        # FIND EXISTING USER
-        # ==================================================
+        # --------------------------------------------------
+        # FIND USER
+        # --------------------------------------------------
 
         user = get_user_by_email(
             db,
             email,
         )
 
-
-        # ==================================================
-        # CREATE NEW USER IF NOT FOUND
-        # ==================================================
+        # --------------------------------------------------
+        # CREATE USER IF NOT FOUND
+        # --------------------------------------------------
 
         if user is None:
 
-            # This is only used because the
-            # current database requires a password.
-            # Google authentication does not use it.
+            print("Google user does not exist.")
+            print("Creating new account...")
 
-            google_password = (
-                f"google_{email}"
+            # Healthcare Google signup requires location.
+            state, district, ward = validate_healthcare_location(
+                role=selected_role,
+                state=data.state,
+                district=data.district,
+                ward=data.ward,
             )
 
-            hashed_password = (
-                password_context.hash(
-                    google_password
-                )
-            )
+            google_password = f"google_{email}"
 
+            hashed_password = password_context.hash(
+                google_password
+            )
 
             user = create_user(
                 db=db,
                 full_name=name,
                 email=email,
                 phone="GOOGLE",
-                role=role,
+                role=selected_role,
                 hashed_password=hashed_password,
+                state=state,
+                district=district,
+                ward=ward,
             )
-
 
             print(
-                "New Google user created:",
+                "NEW GOOGLE USER CREATED:",
                 email,
             )
-
 
         else:
 
             print(
-                "Existing user found:",
+                "EXISTING GOOGLE USER:",
                 email,
             )
 
+            print(
+                "DATABASE ROLE:",
+                user.role,
+            )
 
-        # ==================================================
-        # CREATE JWT ACCESS TOKEN
-        # ==================================================
+            # --------------------------------------------------
+            # ACCOUNT STATUS
+            # --------------------------------------------------
 
-        access_token = create_access_token(
-            {
-                "user_id": user.id,
-                "email": user.email,
-                "role": user.role,
-            }
-        )
+            if not getattr(user, "is_active", 1):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=(
+                        "This account is inactive. "
+                        "Please contact the administrator."
+                    ),
+                )
 
+        # --------------------------------------------------
+        # IMPORTANT:
+        # USE DATABASE ROLE
+        # --------------------------------------------------
 
-        # ==================================================
-        # SUCCESS MESSAGE
-        # ==================================================
+        # Never overwrite the existing user's database role
+        # based only on the frontend selection.
 
-        print(
-            "Google login successful"
-        )
+        access_token = create_user_token(user)
 
-        print(
-            "=" * 60
-        )
+        print("GOOGLE LOGIN SUCCESSFUL")
+        print("User:", user.email)
+        print("Role:", user.role)
+        print("=" * 60)
 
-
-        # ==================================================
-        # RETURN LOGIN RESPONSE
-        # ==================================================
+        # --------------------------------------------------
+        # RESPONSE
+        # --------------------------------------------------
 
         return {
-
             "success": True,
-
-            "message": (
-                "Google login successful"
-            ),
-
-            "access_token": (
-                access_token
-            ),
-
-            "token_type": (
-                "bearer"
-            ),
-
-            "user": {
-
-                "id": (
-                    user.id
-                ),
-
-                "full_name": (
-                    user.full_name
-                ),
-
-                "email": (
-                    user.email
-                ),
-
-                "phone": (
-                    user.phone
-                ),
-
-                "role": (
-                    user.role
-                ),
-
-            },
-
+            "message": "Google login successful",
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": build_user_response(user),
         }
 
-
-    # ======================================================
-    # INVALID OR EXPIRED GOOGLE TOKEN
-    # ======================================================
+    # ------------------------------------------------------
+    # GOOGLE TOKEN ERROR
+    # ------------------------------------------------------
 
     except ValueError as error:
 
@@ -967,26 +729,14 @@ def google_login(
             ),
         )
 
-
-    # ======================================================
-    # RE-RAISE FASTAPI HTTP ERRORS
-    # ======================================================
-
     except HTTPException:
-
         raise
-
-
-
-    # ======================================================
-    # UNEXPECTED SERVER ERROR
-    # ======================================================
 
     except Exception as error:
 
         print(
             "Google login server error:",
-            str(error),
+            repr(error),
         )
 
         raise HTTPException(
@@ -996,180 +746,184 @@ def google_login(
                 "Check the backend terminal."
             ),
         )
+
+
+# ==========================================================
+# GOOGLE SIGNUP
+# ==========================================================
+
 @router.post(
     "/google-signup",
-    tags=["Google Authentication"]
+    tags=["Google Authentication"],
 )
 def google_signup(
     data: GoogleLoginData,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
-    # ==============================
-    # CHECK ROLE
-    # ==============================
+    try:
 
-    role = data.role.strip().lower()
+        print("\n" + "=" * 60)
+        print("GOOGLE SIGNUP REQUEST")
+        print("=" * 60)
 
-    if role not in VALID_ROLES:
+        # --------------------------------------------------
+        # ROLE
+        # --------------------------------------------------
 
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid role"
+        role = clean_role(data.role)
+
+        # --------------------------------------------------
+        # HEALTHCARE LOCATION
+        # --------------------------------------------------
+
+        state, district, ward = validate_healthcare_location(
+            role=role,
+            state=data.state,
+            district=data.district,
+            ward=data.ward,
         )
 
-
-    # ==============================
-    # VERIFY GOOGLE TOKEN
-    # ==============================
-
-    try:
+        # --------------------------------------------------
+        # VERIFY GOOGLE TOKEN
+        # --------------------------------------------------
 
         google_user = id_token.verify_oauth2_token(
             data.token,
             requests.Request(),
-            GOOGLE_CLIENT_ID
+            GOOGLE_CLIENT_ID,
         )
 
-
-        print("==============================")
         print("GOOGLE TOKEN VERIFIED")
-        print(google_user)
-        print("==============================")
 
+        # --------------------------------------------------
+        # GOOGLE DATA
+        # --------------------------------------------------
 
-    except Exception as e:
+        email = google_user.get("email")
 
-        print("==============================")
-        print("GOOGLE TOKEN ERROR")
-        print(e)
-        print("==============================")
-
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e)
+        name = google_user.get(
+            "name",
+            "Google User",
         )
 
-
-    # ==============================
-    # GET GOOGLE USER DATA
-    # ==============================
-
-    email = google_user.get("email")
-
-    name = google_user.get(
-        "name",
-        "Google User"
-    )
-
-    email_verified = google_user.get(
-        "email_verified",
-        False
-    )
-
-
-    if not email:
-
-        raise HTTPException(
-            status_code=400,
-            detail="Google email missing"
+        email_verified = google_user.get(
+            "email_verified",
+            False,
         )
 
+        # --------------------------------------------------
+        # VALIDATE GOOGLE ACCOUNT
+        # --------------------------------------------------
 
-    if not email_verified:
+        if not email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Google email missing.",
+            )
 
-        raise HTTPException(
-            status_code=400,
-            detail="Google email not verified"
+        if not email_verified:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Google email not verified.",
+            )
+
+        email = email.strip().lower()
+
+        print("Google signup email:", email)
+        print("Google signup name:", name)
+        print("Role:", role)
+
+        # --------------------------------------------------
+        # CHECK EXISTING USER
+        # --------------------------------------------------
+
+        existing_user = get_user_by_email(
+            db,
+            email,
         )
 
+        if existing_user:
 
-    email = email.lower().strip()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "Account already exists. "
+                    "Please login instead."
+                ),
+            )
 
+        # --------------------------------------------------
+        # CREATE GOOGLE USER
+        # --------------------------------------------------
 
-
-    # ==============================
-    # CHECK EXISTING USER
-    # ==============================
-
-    existing_user = get_user_by_email(
-        db,
-        email
-    )
-
-
-    if existing_user:
-
-        raise HTTPException(
-            status_code=409,
-            detail="Account already exists. Please login instead."
+        hashed_password = password_context.hash(
+            f"google_{email}"
         )
 
+        user = create_user(
+            db=db,
+            full_name=name,
+            email=email,
+            phone="GOOGLE",
+            role=role,
+            hashed_password=hashed_password,
+            state=state,
+            district=district,
+            ward=ward,
+        )
 
+        print(
+            "GOOGLE SIGNUP SUCCESS:",
+            email,
+        )
 
-    # ==============================
-    # CREATE NEW USER
-    # ==============================
+        # --------------------------------------------------
+        # JWT
+        # --------------------------------------------------
 
-    hashed_password = password_context.hash(
-        f"google_{email}"
-    )
+        access_token = create_user_token(user)
 
+        # --------------------------------------------------
+        # RESPONSE
+        # --------------------------------------------------
 
-    user = create_user(
-        db=db,
-        full_name=name,
-        email=email,
-        phone="GOOGLE",
-        role=role,
-        hashed_password=hashed_password
-    )
-
-
-
-    # ==============================
-    # CREATE JWT TOKEN
-    # ==============================
-
-    token = create_access_token(
-        {
-            "user_id": user.id,
-            "email": user.email,
-            "role": user.role
-        }
-    )
-
-
-
-    print("GOOGLE SIGNUP SUCCESS")
-    print("USER CREATED:", email)
-
-
-
-    # ==============================
-    # RESPONSE
-    # ==============================
-
-    return {
-
-        "success": True,
-
-        "message":
-        "Google account created successfully",
-
-        "access_token": token,
-
-        "user": {
-
-            "id": user.id,
-
-            "full_name": user.full_name,
-
-            "email": user.email,
-
-            "role": user.role
-
+        return {
+            "success": True,
+            "message": "Google account created successfully",
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": build_user_response(user),
         }
 
-    }
+    except ValueError as error:
+
+        print(
+            "Google signup token error:",
+            repr(error),
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Google ID token.",
+        )
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+
+        db.rollback()
+
+        print(
+            "GOOGLE SIGNUP SERVER ERROR:",
+            repr(error),
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=(
+                "Google account creation failed. "
+                "Check the backend terminal."
+            ),
+        )

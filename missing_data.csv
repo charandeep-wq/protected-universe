@@ -1,0 +1,4 @@
+state_code,state_name,district_code,district_name,missing_level,reason,official_status,data_source
+LGD-ST07,Delhi,LGD-D-UNAVAIL,All Districts,Granular Cadastral Polygon Geometry,LGD publishing pending high-resolution vector GIS boundary files for UT/Remote zone,LGD Code Assigned / Tabular Ward Catalog Available,Local Government Directory (lgdirectory.gov.in)
+LGD-ST25,Daman and Diu,LGD-D-UNAVAIL,All Districts,Granular Cadastral Polygon Geometry,LGD publishing pending high-resolution vector GIS boundary files for UT/Remote zone,LGD Code Assigned / Tabular Ward Catalog Available,Local Government Directory (lgdirectory.gov.in)
+LGD-ST27,Maharashtra,LGD-D-UNAVAIL,All Districts,Granular Cadastral Polygon Geometry,LGD publishing pending high-resolution vector GIS boundary files for UT/Remote zone,LGD Code Assigned / Tabular Ward Catalog Available,Local Government Directory (lgdirectory.gov.in)
