@@ -1,0 +1,51 @@
+{
+  "name": "personal-cloud-storage",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "setup:local": "copy /Y prisma\\schema.sqlite.prisma prisma\\schema.prisma && prisma db push",
+    "setup:postgres": "copy /Y prisma\\schema.postgres.prisma prisma\\schema.prisma && prisma db push",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.633.0",
+    "@aws-sdk/s3-request-presigner": "^3.633.0",
+    "@next/swc-win32-x64-msvc": "^14.2.5",
+    "@node-rs/argon2": "^1.8.3",
+    "@prisma/client": "^5.18.0",
+    "clsx": "^2.1.1",
+    "date-fns": "^3.6.0",
+    "file-type": "^19.0.0",
+    "jose": "^5.6.3",
+    "lucide-react": "^0.427.0",
+    "next": "14.2.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwind-merge": "^2.5.2",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.46.0",
+    "@types/node": "^20.14.12",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "14.2.5",
+    "postcss": "^8.4.41",
+    "prisma": "^5.18.0",
+    "tailwindcss": "^3.4.9",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
+  }
+}
