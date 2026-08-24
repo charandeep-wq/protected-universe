@@ -1,12 +1,13 @@
-// Prisma Schema for Local Development (SQLite - Zero External Dependencies)
+// Prisma Schema for Production PostgreSQL
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch"]
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -102,7 +103,7 @@ model Note {
   userId     String
   folderId   String?
   title      String
-  content    String
+  content    String    @db.Text
   isFavorite Boolean   @default(false)
   isDeleted  Boolean   @default(false)
   deletedAt  DateTime?
@@ -121,7 +122,7 @@ model AuditLog {
   id        String   @id @default(uuid())
   userId    String?
   action    String
-  details   String?
+  details   String?  @db.Text
   ipAddress String?
   createdAt DateTime @default(now())
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
