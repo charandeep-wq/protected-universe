@@ -1,6 +1,6 @@
 # Protected Universe - Private Personal Cloud Storage System
 
-A production-quality personal cloud storage application built with **Next.js**, **TypeScript**, **Tailwind CSS**, **PostgreSQL** (via Prisma ORM), and **S3-compatible Object Storage abstraction** (MinIO for local development, AWS S3 / Cloudflare R2 / DigitalOcean Spaces for production).
+A production-quality personal cloud storage web application built with **Next.js**, **TypeScript**, **Tailwind CSS**, **PostgreSQL** (via Prisma ORM), and **S3-compatible Object Storage abstraction**.
 
 ---
 
