@@ -1,5 +1,8 @@
 # Protected Universe - Private Personal Cloud Storage System
 
+[![Live Web App](https://img.shields.io/badge/Live_App-Protected_Universe-0c94eb?style=for-the-badge&logo=vercel)](https://protected-universe.vercel.app)
+**Live Web Application**: [https://protected-universe.vercel.app](https://protected-universe.vercel.app)
+
 A production-quality personal cloud storage web application built with **Next.js**, **TypeScript**, **Tailwind CSS**, **PostgreSQL** (via Prisma ORM), and **S3-compatible Object Storage abstraction**.
 
 ---
