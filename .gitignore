@@ -22,8 +22,9 @@ yarn-error.log*
 .env.production.local
 
 # local database & uploads
-/dev.db
-/dev.db-journal
+*.db
+*.db-journal
+prisma/dev.db*
 /storage_vault/
 
 # prisma
