@@ -34,6 +34,7 @@ import {
 
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import VoiceInputButton from "../components/VoiceInputButton";
 
 import "../styles/Form.css";
 import "../styles/RiskPrediction.css";
@@ -72,6 +73,7 @@ function RiskPrediction() {
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [prediction, setPrediction] = useState(null);
 
   // =========================================================
   // FORM CHANGE HANDLER
@@ -675,6 +677,8 @@ function RiskPrediction() {
         raw_intervention: normalizedIntervention,
       };
 
+      setPrediction(completeResult);
+
       const reportPayload = {
         form,
         result: completeResult,
@@ -818,9 +822,15 @@ function RiskPrediction() {
                 <div className="rp-fields-grid">
                   {/* NAME */}
                   <div className="rp-field-group">
-                    <label>
-                      Full Name <span style={{ color: "#ef4444" }}>*</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label style={{ margin: 0 }}>
+                        Full Name <span style={{ color: "#ef4444" }}>*</span>
+                      </label>
+                      <VoiceInputButton
+                        fieldName="Full Name"
+                        onSpeechResult={(text) => handleChange({ target: { name: "childName", value: text } })}
+                      />
+                    </div>
                     <div className="rp-input-wrapper">
                       <input
                         type="text"
@@ -933,9 +943,15 @@ function RiskPrediction() {
                 <div className="rp-fields-grid">
                   {/* WEIGHT */}
                   <div className="rp-field-group">
-                    <label>
-                      Weight <span style={{ color: "#ef4444" }}>*</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label style={{ margin: 0 }}>
+                        Weight <span style={{ color: "#ef4444" }}>*</span>
+                      </label>
+                      <VoiceInputButton
+                        fieldName="Weight"
+                        onSpeechResult={(val) => handleChange({ target: { name: "weight", value: val } })}
+                      />
+                    </div>
                     <div className="rp-input-wrapper">
                       <input
                         type="number"
@@ -956,9 +972,15 @@ function RiskPrediction() {
 
                   {/* HEIGHT */}
                   <div className="rp-field-group">
-                    <label>
-                      Height / Stature <span style={{ color: "#ef4444" }}>*</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label style={{ margin: 0 }}>
+                        Height / Stature <span style={{ color: "#ef4444" }}>*</span>
+                      </label>
+                      <VoiceInputButton
+                        fieldName="Height"
+                        onSpeechResult={(val) => handleChange({ target: { name: "height", value: val } })}
+                      />
+                    </div>
                     <div className="rp-input-wrapper">
                       <input
                         type="number"
@@ -979,10 +1001,15 @@ function RiskPrediction() {
 
                   {/* MUAC */}
                   <div className="rp-field-group">
-                    <label>
-                      MUAC (Arm Circumference)
-                      <span className="rp-label-hint">WHO Cut-off</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label style={{ margin: 0 }}>
+                        MUAC (Arm Circumference)
+                      </label>
+                      <VoiceInputButton
+                        fieldName="MUAC"
+                        onSpeechResult={(val) => handleChange({ target: { name: "muac", value: val } })}
+                      />
+                    </div>
                     <div className="rp-input-wrapper">
                       <input
                         type="number"
@@ -1002,10 +1029,15 @@ function RiskPrediction() {
 
                   {/* HEMOGLOBIN */}
                   <div className="rp-field-group">
-                    <label>
-                      Hemoglobin Level
-                      <span className="rp-label-hint">Anemia Check</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label style={{ margin: 0 }}>
+                        Hemoglobin Level
+                      </label>
+                      <VoiceInputButton
+                        fieldName="Hemoglobin"
+                        onSpeechResult={(val) => handleChange({ target: { name: "hemoglobin", value: val } })}
+                      />
+                    </div>
                     <div className="rp-input-wrapper">
                       <input
                         type="number"
@@ -1181,6 +1213,28 @@ function RiskPrediction() {
                     </div>
                   </div>
                 </div>
+
+                {/* EXPLAINABLE AI (XAI) FEATURE IMPORTANCE CARD */}
+                {prediction?.xai_explainability && (
+                  <div style={{ marginTop: "16px", padding: "14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "12px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: "700", color: "#166534", marginBottom: "10px" }}>
+                      <Brain size={16} /> Explainable AI (XAI) Feature Drivers
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      {Object.entries(prediction.xai_explainability).map(([feature, pct]) => (
+                        <div key={feature} style={{ fontSize: "12px" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", color: "#334155", marginBottom: "2px", fontWeight: "600" }}>
+                            <span>{feature}</span>
+                            <span>{pct}%</span>
+                          </div>
+                          <div style={{ height: "6px", width: "100%", background: "#cbd5e1", borderRadius: "4px", overflow: "hidden" }}>
+                            <div style={{ height: "100%", width: `${pct}%`, background: "linear-gradient(90deg, #059669, #10b981)", borderRadius: "4px" }}></div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </motion.div>
 
               {/* MUAC CLINICAL GAUGE */}

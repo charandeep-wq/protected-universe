@@ -26,15 +26,25 @@ import { generateHealthPDF } from "../utils/generateHealthPDF";
 import "../styles/Form.css";
 import "../styles/PredictionHistory.css";
 
-const API_BASE_URL = "http://localhost:9099";
+import useAuth from "../hooks/useAuth";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:9099";
 
 function PredictionHistory() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [riskFilter, setRiskFilter] = useState("All");
   const [selectedRecord, setSelectedRecord] = useState(null);
+
+  // Parent Protection: Parents should not access the global all-patients history registry
+  useEffect(() => {
+    if (user && user.role === "parent") {
+      navigate("/dashboard");
+    }
+  }, [user, navigate]);
 
   const handleExportCSV = () => {
     if (!records || records.length === 0) return;
@@ -71,12 +81,8 @@ function PredictionHistory() {
         });
 
         const data = await response.json();
-
-        if (data.success && Array.isArray(data.records)) {
-          setRecords(data.records);
-        } else if (Array.isArray(data)) {
-          setRecords(data);
-        }
+        const list = data.predictions || data.records || (Array.isArray(data) ? data : []);
+        setRecords(list);
       } catch (error) {
         console.error("History loading error:", error);
       } finally {

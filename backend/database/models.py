@@ -246,6 +246,14 @@ class ChildPrediction(Base):
         nullable=False
     )
 
+    # User who recorded this prediction
+    created_by_user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True,
+        index=True
+    )
+
 
 # ==========================================================
 # MALNUTRITION HIGH-RISK CASE MONITORING TABLE
@@ -448,6 +456,33 @@ class User(Base):
         nullable=False
     )
 
+
+    # ======================================================
+    # GOOGLE & PROFILE DETAILS
+    # ======================================================
+
+    google_id = Column(
+        String,
+        nullable=True,
+        index=True
+    )
+
+    profile_picture = Column(
+        String,
+        nullable=True
+    )
+
+    email_verified = Column(
+        Boolean,
+        default=True,
+        nullable=False
+    )
+
+    last_login_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=True
+    )
 
     # ======================================================
     # ACCOUNT CREATION TIME
@@ -881,4 +916,179 @@ class Notification(Base):
         index=True
     )
 
-
+
+# ==========================================================
+# ADMIN SCOPE TABLE — Geographic Authorization
+# ==========================================================
+
+class AdminScope(Base):
+    """
+    Defines the geographic authority scope for district_admin users.
+    A district_admin can only manage data within their assigned
+    state + district.
+
+    head_admin accounts bypass this table (global access).
+    asha_worker accounts inherit the district of their managing admin.
+    """
+    __tablename__ = "admin_scopes"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    # The district_admin whose scope this defines
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    state = Column(String, nullable=False)
+    district = Column(String, nullable=False)
+    local_body = Column(String, nullable=True)    # Optional local-body restriction
+    ward_pattern = Column(String, nullable=True)   # Optional ward wildcard
+
+    # Which head_admin created this scope
+    created_by_head_admin_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    is_active = Column(Boolean, default=True, nullable=False)
+
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+# ==========================================================
+# AUDIT LOG TABLE — Security Event Tracking
+# ==========================================================
+
+class AuditLog(Base):
+    """
+    Immutable audit trail for security-relevant events.
+    Records are never deleted or updated — only appended.
+
+    Key events logged:
+    - USER_LOGIN, USER_LOGOUT, GOOGLE_LOGIN
+    - ACCOUNT_CREATED, ACCOUNT_DEACTIVATED
+    - SCREENING_CREATED, SCREENING_VIEWED
+    - ADMIN_CREATED, WORKER_CREATED
+    - ACCESS_DENIED (403 events)
+    - ADMIN_SCOPE_CHANGED
+    """
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    # Who performed the action
+    actor_user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True,
+        index=True
+    )
+    actor_role = Column(String, nullable=True, index=True)
+    actor_email = Column(String, nullable=True)
+
+    # What happened
+    action = Column(String, nullable=False, index=True)  # e.g. "USER_LOGIN"
+    outcome = Column(String, default="SUCCESS", nullable=False)  # "SUCCESS" | "FAILURE"
+
+    # What/who was targeted
+    target_type = Column(String, nullable=True)   # e.g. "User", "ChildPrediction"
+    target_id = Column(String, nullable=True)     # e.g. the case_id or user_id
+
+    # Geographic context at time of action
+    actor_state = Column(String, nullable=True)
+    actor_district = Column(String, nullable=True)
+
+    # IP address (populated by middleware if available)
+    ip_address = Column(String, nullable=True)
+
+    # Extra structured data
+    metadata_json = Column(JSON, nullable=True)
+
+    created_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+        index=True
+    )
+
+
+# ==========================================================
+# WORKER ASSIGNMENT TABLE — Admin-provisioned accounts
+# ==========================================================
+
+class WorkerAssignment(Base):
+    """
+    Tracks which head_admin or district_admin provisioned an
+    asha_worker or district_admin account. Prevents orphaned
+    accounts and enables de-provisioning.
+    """
+    __tablename__ = "worker_assignments"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    # The worker being assigned
+    worker_user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True
+    )
+
+    # The admin who assigned this worker
+    assigned_by_user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True
+    )
+
+    # Assignment geographic scope
+    state = Column(String, nullable=False)
+    district = Column(String, nullable=False)
+    ward = Column(String, nullable=True)
+
+    is_active = Column(Boolean, default=True, nullable=False)
+
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    deactivated_at = Column(DateTime, nullable=True)
+
+
+# ==========================================================
+# WARD SURVEY TABLE
+# ==========================================================
+
+class WardSurvey(Base):
+    __tablename__ = "ward_surveys"
+
+    id = Column(Integer, primary_key=True, index=True)
+    
+    survey_id = Column(String, unique=True, index=True, nullable=False)
+    
+    # Optional reference to a specific household or patient
+    patient_reference = Column(String, nullable=True, index=True)
+    
+    # The ASHA Worker who submitted the survey
+    asha_worker_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    
+    # Geographic scope
+    state = Column(String, nullable=False)
+    district = Column(String, nullable=False)
+    ward = Column(String, nullable=False)
+    
+    # Survey Data Payload
+    household_info = Column(JSON, nullable=True)
+    beneficiary_counts = Column(JSON, nullable=True)
+    
+    children_screened = Column(Integer, default=0, nullable=False)
+    high_risk_cases = Column(Integer, default=0, nullable=False)
+    
+    observations = Column(Text, nullable=True)
+    
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)

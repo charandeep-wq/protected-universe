@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { registerChild } from "../api/api";
+import VoiceInputButton from "../components/VoiceInputButton";
 import "../styles/Form.css";
 
 function ChildRegistration() {
@@ -119,16 +120,16 @@ function ChildRegistration() {
     }
 
     const weightVal = Number(form.weight);
-    if (!form.weight || Number.isNaN(weightVal) || weightVal <= 0 || weightVal > 50) {
+    if (!form.weight || Number.isNaN(weightVal) || weightVal <= 0 || weightVal > 150) {
       setIsError(true);
-      setMessage("Please enter a valid physiological weight in kg (e.g., 0.5 to 50.0).");
+      setMessage("Please enter a valid weight in kg (e.g., 0.1 to 150.0).");
       return;
     }
 
     const heightVal = Number(form.height);
-    if (!form.height || Number.isNaN(heightVal) || heightVal <= 0 || heightVal > 150) {
+    if (!form.height || Number.isNaN(heightVal) || heightVal <= 0 || heightVal > 250) {
       setIsError(true);
-      setMessage("Please enter a valid physiological height in cm (e.g., 30.0 to 150.0).");
+      setMessage("Please enter a valid height in cm (e.g., 1.0 to 250.0).");
       return;
     }
 
@@ -238,9 +239,15 @@ function ChildRegistration() {
                 <div className="form-grid">
                   {/* CHILD NAME */}
                   <div className="form-field">
-                    <label htmlFor="childName">
-                      Child Full Name <span className="req-star">*</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label htmlFor="childName">
+                        Child Full Name <span className="req-star">*</span>
+                      </label>
+                      <VoiceInputButton
+                        fieldName="Child Name"
+                        onSpeechResult={(val) => setForm((prev) => ({ ...prev, childName: val }))}
+                      />
+                    </div>
                     <div className="input-wrapper">
                       <User size={18} className="field-icon" />
                       <input
@@ -257,9 +264,15 @@ function ChildRegistration() {
 
                   {/* AGE IN MONTHS */}
                   <div className="form-field">
-                    <label htmlFor="age">
-                      Age (in Months) <span className="req-star">*</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label htmlFor="age">
+                        Age (in Months) <span className="req-star">*</span>
+                      </label>
+                      <VoiceInputButton
+                        fieldName="Age"
+                        onSpeechResult={(val) => setForm((prev) => ({ ...prev, age: val.replace(/\D/g, "") }))}
+                      />
+                    </div>
                     <div className="input-wrapper">
                       <Calendar size={18} className="field-icon" />
                       <input
@@ -329,9 +342,15 @@ function ChildRegistration() {
                 <div className="form-grid">
                   {/* WEIGHT */}
                   <div className="form-field">
-                    <label htmlFor="weight">
-                      Weight (kg) <span className="req-star">*</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label htmlFor="weight">
+                        Weight (kg) <span className="req-star">*</span>
+                      </label>
+                      <VoiceInputButton
+                        fieldName="Weight"
+                        onSpeechResult={(val) => setForm((prev) => ({ ...prev, weight: val }))}
+                      />
+                    </div>
                     <div className="input-wrapper">
                       <Weight size={18} className="field-icon" />
                       <input
@@ -351,9 +370,15 @@ function ChildRegistration() {
 
                   {/* HEIGHT */}
                   <div className="form-field">
-                    <label htmlFor="height">
-                      Height (cm) <span className="req-star">*</span>
-                    </label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <label htmlFor="height">
+                        Height (cm) <span className="req-star">*</span>
+                      </label>
+                      <VoiceInputButton
+                        fieldName="Height"
+                        onSpeechResult={(val) => setForm((prev) => ({ ...prev, height: val }))}
+                      />
+                    </div>
                     <div className="input-wrapper">
                       <Ruler size={18} className="field-icon" />
                       <input

@@ -286,6 +286,16 @@ def generate_nutrition_plan_for_child(
         "success": True,
         "age_group": age_group,
         "age_months": age_m,
+        "child": {
+            "name": child_data.get("person_name") or "Child",
+            "age_months": age_m,
+            "gender": child_data.get("gender") or "Child",
+            "weight": child_data.get("weight") or child_data.get("weight_kg"),
+            "weight_kg": child_data.get("weight") or child_data.get("weight_kg"),
+            "height": child_data.get("height") or child_data.get("height_cm"),
+            "height_cm": child_data.get("height") or child_data.get("height_cm"),
+            "muac": child_data.get("muac")
+        },
         "risk": {
             "category": canonical_risk,
             "raw_risk": risk_str,

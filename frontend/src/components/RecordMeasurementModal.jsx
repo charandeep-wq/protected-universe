@@ -21,18 +21,18 @@ function RecordMeasurementModal({ isOpen, onClose, onSubmit, submitting }) {
     const m = muacCm ? parseFloat(muacCm) : null;
     const hc = headCircumferenceCm ? parseFloat(headCircumferenceCm) : null;
 
-    if (isNaN(w) || w <= 0 || w > 50) {
-      setError("Please enter a valid weight between 0.1 and 50 kg.");
+    if (isNaN(w) || w <= 0 || w > 150) {
+      setError("Please enter a valid weight between 0.1 and 150 kg.");
       return;
     }
 
-    if (isNaN(h) || h <= 0 || h > 150) {
-      setError("Please enter a valid height/length between 1 and 150 cm.");
+    if (isNaN(h) || h <= 0 || h > 250) {
+      setError("Please enter a valid height/length between 1 and 250 cm.");
       return;
     }
 
-    if (muacCm !== "" && (isNaN(m) || m <= 0 || m > 40)) {
-      setError("Please enter a valid MUAC between 1 and 40 cm.");
+    if (muacCm !== "" && (isNaN(m) || m <= 0 || m > 60)) {
+      setError("Please enter a valid MUAC between 1 and 60 cm.");
       return;
     }
 

@@ -10,3 +10,7 @@ frontend/build/
 *.pyc
 __pycache__/
 
+
+.venv/
+backend/.venv/
+

@@ -32,9 +32,13 @@ import {
   deleteNutritionPlan,
   API_BASE_URL
 } from "../api/api";
+import { getGrowthSummary } from "../services/growthApi";
+import useAuth from "../hooks/useAuth";
 import "../styles/NutritionPlanner.css";
 
 function NutritionPlanner() {
+  const { user } = useAuth();
+  const isParent = user?.role === "parent";
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -43,6 +47,8 @@ function NutritionPlanner() {
   // State variables
   const [predictions, setPredictions] = useState([]);
   const [selectedCaseId, setSelectedCaseId] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [growthSummary, setGrowthSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -80,22 +86,23 @@ function NutritionPlanner() {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await resp.json();
+      const list = data.predictions || data.records || (Array.isArray(data) ? data : []);
 
-      if (resp.ok && data.success && Array.isArray(data.records)) {
-        setPredictions(data.records);
+      if (resp.ok && Array.isArray(list)) {
+        setPredictions(list);
 
         // Auto-select child if queryChildId present
         if (queryChildId) {
-          const match = data.records.find(
+          const match = list.find(
             (p) => p.case_id === queryChildId || String(p.id) === String(queryChildId)
           );
           if (match) {
             setSelectedCaseId(match.case_id);
-          } else if (data.records.length > 0) {
-            setSelectedCaseId(data.records[0].case_id);
+          } else if (list.length > 0) {
+            setSelectedCaseId(list[0].case_id);
           }
-        } else if (data.records.length > 0) {
-          setSelectedCaseId(data.records[0].case_id);
+        } else if (list.length > 0) {
+          setSelectedCaseId(list[0].case_id);
         }
       }
 
@@ -114,6 +121,15 @@ function NutritionPlanner() {
       setLoading(false);
     }
   };
+
+  const filteredPredictions = useMemo(() => {
+    if (!searchTerm.trim()) return predictions;
+    const term = searchTerm.trim().toLowerCase();
+    return predictions.filter(
+      (p) => (p.case_id && p.case_id.toLowerCase().includes(term)) ||
+             (p.person_name && p.person_name.toLowerCase().includes(term))
+    );
+  }, [predictions, searchTerm]);
 
   // Selected child record object
   const selectedChild = useMemo(() => {
@@ -138,13 +154,19 @@ function NutritionPlanner() {
       setError("");
       setSuccessMsg("");
 
-      const res = await generateNutritionPlan(selectedCaseId, {
-        dietary_type: dietaryType,
-        allergies: allergies
-      });
+      const [res, growthRes] = await Promise.all([
+        generateNutritionPlan(selectedCaseId, {
+          dietary_type: dietaryType,
+          allergies: allergies
+        }),
+        getGrowthSummary(selectedCaseId).catch(() => null)
+      ]);
 
       if (res && res.success) {
         setActivePlan(res);
+      }
+      if (growthRes && growthRes.success) {
+        setGrowthSummary(growthRes);
       }
     } catch (err) {
       setError(err.message || "Failed to generate nutrition plan.");
@@ -220,10 +242,10 @@ function NutritionPlanner() {
   };
 
   // Helper values for rendering
-  const planData = activePlan?.nutrition_plan || null;
-  const riskObj = activePlan?.risk || null;
-  const riskCategory = riskObj?.category || selectedChild?.risk_category || "Low Risk";
-  const riskConfidence = riskObj?.confidence || selectedChild?.confidence || 85.0;
+  const planData = activePlan?.plan?.nutrition_plan || activePlan?.plan || activePlan?.nutrition_plan || null;
+  const riskObj = activePlan?.plan?.risk || activePlan?.risk || null;
+  const riskCategory = riskObj?.category || riskObj?.predicted_risk || selectedChild?.risk_category || "Low Risk";
+  const riskConfidence = riskObj?.confidence || riskObj?.model_confidence || selectedChild?.confidence || 85.0;
 
   const riskClass = riskCategory.toLowerCase().includes("severe")
     ? "severe"
@@ -281,22 +303,48 @@ function NutritionPlanner() {
               CHILD SELECTOR TOOLBAR
               ========================================== */}
           <div className="child-selector-card no-print">
-            <div className="selector-controls">
-              <div className="search-select-group">
-                <Search size={18} color="#64748b" />
-                <select
-                  value={selectedCaseId}
-                  onChange={(e) => setSelectedCaseId(e.target.value)}
-                  disabled={loading}
-                >
-                  <option value="">-- Select Registered Beneficiary --</option>
-                  {predictions.map((p) => (
-                    <option key={p.case_id} value={p.case_id}>
-                      {p.person_name || "Child"} | Age: {p.age_months || "--"} mo | {p.gender || "N/A"} | Risk: {p.risk_category || "Low"} ({new Date(p.created_at).toLocaleDateString()})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="selector-controls" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
+              {isParent ? (
+                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                  <User size={18} color="#0d9488" />
+                  <span style={{ fontSize: "0.9rem", fontWeight: "700", color: "#334155" }}>
+                    Selected Child:
+                  </span>
+                  <span style={{ background: "#f0fdf4", color: "#166534", padding: "0.4rem 0.8rem", borderRadius: "8px", fontWeight: 700, fontSize: "0.88rem", border: "1px solid #bbf7d0" }}>
+                    {selectedChild?.person_name || "Monitored Child"} ({selectedCaseId || "ID"})
+                  </span>
+                </div>
+              ) : (
+                <div className="search-select-group" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
+                  <Search size={18} color="#64748b" />
+                  <input
+                    type="text"
+                    placeholder="Search Child ID / Name..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{
+                      padding: "0.4rem 0.7rem",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "0.88rem",
+                      outline: "none",
+                      width: "180px"
+                    }}
+                  />
+                  <select
+                    value={selectedCaseId}
+                    onChange={(e) => setSelectedCaseId(e.target.value)}
+                    disabled={loading}
+                  >
+                    <option value="">-- Select Registered Beneficiary --</option>
+                    {filteredPredictions.map((p) => (
+                      <option key={p.case_id || p.id} value={p.case_id}>
+                        {p.person_name || "Child"} | Case: {p.case_id} | Risk: {p.risk_category || "Low"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div className="pref-control-group">
                 <Utensils size={16} color="#64748b" />
@@ -356,11 +404,19 @@ function NutritionPlanner() {
               </div>
               <div className="biometric-item">
                 <span>WEIGHT</span>
-                <strong>{selectedChild.weight_kg ? `${selectedChild.weight_kg} kg` : "Not recorded"}</strong>
+                <strong>
+                  {planData?.child?.weight || planData?.child?.weight_kg || growthSummary?.latest_measurement?.weight_kg || selectedChild?.weight_kg || selectedChild?.weight
+                    ? `${planData?.child?.weight || planData?.child?.weight_kg || growthSummary?.latest_measurement?.weight_kg || selectedChild?.weight_kg || selectedChild?.weight} kg`
+                    : <span style={{ color: "#f59e0b", cursor: "pointer" }} onClick={() => navigate(`/growth-monitoring?childId=${selectedCaseId}`)}>+ Add in Growth Monitor</span>}
+                </strong>
               </div>
               <div className="biometric-item">
                 <span>HEIGHT</span>
-                <strong>{selectedChild.height_cm ? `${selectedChild.height_cm} cm` : "Not recorded"}</strong>
+                <strong>
+                  {planData?.child?.height || planData?.child?.height_cm || growthSummary?.latest_measurement?.height_cm || selectedChild?.height_cm || selectedChild?.height
+                    ? `${planData?.child?.height || planData?.child?.height_cm || growthSummary?.latest_measurement?.height_cm || selectedChild?.height_cm || selectedChild?.height} cm`
+                    : <span style={{ color: "#f59e0b", cursor: "pointer" }} onClick={() => navigate(`/growth-monitoring?childId=${selectedCaseId}`)}>+ Add in Growth Monitor</span>}
+                </strong>
               </div>
               <div className="biometric-item">
                 <span>RANDOM FOREST RISK</span>

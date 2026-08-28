@@ -2,6 +2,7 @@ import {
   Activity,
   Apple,
   Bell,
+  BookOpen,
   ClipboardList,
   HeartPulse,
   Home,
@@ -18,6 +19,7 @@ import {
 
 import { useLocation, useNavigate } from "react-router-dom";
 import { useNotifications } from "../context/NotificationContext";
+import useAuth from "../hooks/useAuth";
 
 import "../styles/sidebar.css";
 
@@ -25,48 +27,129 @@ function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { unreadCount } = useNotifications();
+  const { user, logout } = useAuth();
 
-  const menuItems = [
-    {
-      label: "Dashboard",
-      icon: Home,
-      path: "/healthcare-dashboard",
-    },
-    {
-      label: "Register Beneficiary",
-      icon: UserPlus,
-      path: "/child-registration",
-    },
-    {
-      label: "Risk Prediction",
-      icon: HeartPulse,
-      path: "/risk-prediction",
-    },
-    {
-      label: "Records",
-      icon: ClipboardList,
-      path: "/prediction-history",
-    },
-    {
-      label: "Nutrition Planner",
-      icon: Apple,
-      path: "/nutrition-planner",
-    },
-    {
-      label: "Growth Monitoring",
-      icon: TrendingUp,
-      path: "/growth-monitoring",
-    },
-    {
-      label: "Risk Map",
-      icon: Map,
-      path: "/risk-map",
-    },
-  ];
+  const userRole = user?.role || "";
+  const userName = user?.full_name || "Charandeep Ks";
+  let roleLabel = "Healthcare Worker";
+  if (userRole === "parent") roleLabel = "Parent / Guardian";
+  else if (userRole === "guide") roleLabel = "Community Guide";
+  else if (userRole === "head_admin") roleLabel = "Head Admin";
+  else if (userRole === "district_admin" || userRole === "admin") roleLabel = "District Admin";
+  else if (userRole === "asha_worker") roleLabel = "ASHA Worker";
+
+  const userLocation = user?.state || user?.health_center || "Karnataka";
+
+  const getMenuItems = () => {
+    if (userRole === "parent" || userRole === "guide") {
+      return [
+        {
+          label: "Dashboard",
+          icon: Home,
+          path: "/dashboard",
+        },
+        {
+          label: "Check Malnutrition",
+          icon: HeartPulse,
+          path: "/risk-prediction",
+        },
+        {
+          label: "Health Report",
+          icon: ClipboardList,
+          path: "/health-report",
+        },
+        {
+          label: "Nutrition Planner",
+          icon: Apple,
+          path: "/nutrition-planner",
+        },
+        {
+          label: "Growth Monitoring",
+          icon: TrendingUp,
+          path: "/growth-monitoring",
+        },
+      ];
+    }
+
+    if (userRole === "admin") {
+      return [
+        {
+          label: "Admin Dashboard",
+          icon: Home,
+          path: "/admin-dashboard",
+        },
+        {
+          label: "Risk Prediction",
+          icon: HeartPulse,
+          path: "/risk-prediction",
+        },
+        {
+          label: "Records & Analytics",
+          icon: ClipboardList,
+          path: "/prediction-history",
+        },
+        {
+          label: "Risk Map",
+          icon: Map,
+          path: "/risk-map",
+        },
+        {
+          label: "Data & Methodology",
+          icon: BookOpen,
+          path: "/methodology",
+        },
+      ];
+    }
+
+    // Default: Healthcare Worker
+    return [
+      {
+        label: "Dashboard",
+        icon: Home,
+        path: "/healthcare-dashboard",
+      },
+      {
+        label: "Register Beneficiary",
+        icon: UserPlus,
+        path: "/child-registration",
+      },
+      {
+        label: "Risk Prediction",
+        icon: HeartPulse,
+        path: "/risk-prediction",
+      },
+      {
+        label: "Records",
+        icon: ClipboardList,
+        path: "/prediction-history",
+      },
+      {
+        label: "Nutrition Planner",
+        icon: Apple,
+        path: "/nutrition-planner",
+      },
+      {
+        label: "Growth Monitoring",
+        icon: TrendingUp,
+        path: "/growth-monitoring",
+      },
+      {
+        label: "Risk Map",
+        icon: Map,
+        path: "/risk-map",
+      },
+    ];
+  };
+
+  const menuItems = getMenuItems();
 
   const handleLogout = () => {
-    localStorage.removeItem("malnutrition_token");
-    localStorage.removeItem("user");
+    if (logout) {
+      logout();
+    } else {
+      localStorage.removeItem("malnutrition_token");
+      localStorage.removeItem("malnutrition_user");
+    }
     navigate("/login");
   };
 
@@ -106,14 +189,14 @@ function Sidebar() {
       <div className="sidebar-profile">
 
         <div className="profile-avatar">
-          C
+          {userName.charAt(0).toUpperCase()}
         </div>
 
         <div className="profile-details">
-          <strong>Charandeep Ks</strong>
+          <strong>{userName}</strong>
           <span>
             <span className="online-dot"></span>
-            Healthcare Worker
+            {roleLabel}
           </span>
         </div>
 
@@ -137,8 +220,8 @@ function Sidebar() {
         </div>
 
         <div>
-          <span>Healthcare Center</span>
-          <strong>Karnataka</strong>
+          <span>Location / Center</span>
+          <strong>{userLocation}</strong>
         </div>
 
       </div>
@@ -217,8 +300,9 @@ function Sidebar() {
       <div className="sidebar-bottom">
 
         <button
-          className="sidebar-bottom-item"
+          className={`sidebar-bottom-item ${location.pathname === "/notifications" ? "active" : ""}`}
           onClick={() => navigate("/notifications")}
+          title="Notifications & Alerts"
         >
           <div className="bottom-icon notification-icon" style={{ position: "relative" }}>
             <Bell size={19} />
@@ -231,8 +315,9 @@ function Sidebar() {
         </button>
 
         <button
-          className="sidebar-bottom-item"
-          onClick={() => navigate("/profile")}
+          className={`sidebar-bottom-item ${location.pathname === "/profile" || location.pathname === "/settings" ? "active" : ""}`}
+          onClick={() => navigate("/settings")}
+          title="Profile & App Settings"
         >
           <div className="bottom-icon">
             <Settings size={19} />

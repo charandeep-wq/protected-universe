@@ -6,25 +6,41 @@ import {
   CalendarDays,
 } from "lucide-react";
 
+import { useNavigate } from "react-router-dom";
 import NotificationBell from "./NotificationBell";
+import useAuth from "../hooks/useAuth";
 import "../styles/navbar.css";
 import "../styles/notifications.css";
 
 function Navbar({ title, description }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const today = new Date().toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 
-  const userName =
-    localStorage.getItem("user_name") ||
-    localStorage.getItem("name") ||
-    "Charandeep Ks";
-
+  const userName = user?.full_name || "Charandeep Ks";
   const userRole =
-    localStorage.getItem("user_role") ||
-    "Healthcare Worker";
+    user?.role === "parent"
+      ? "Parent / Guardian"
+      : user?.role === "admin"
+      ? "Administrator"
+      : "Healthcare Worker";
+  const userLocation = user?.state || user?.health_center || "Karnataka";
+
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:9099";
+  const avatarUrl = user?.profile_picture ? (user.profile_picture.startsWith("http") ? user.profile_picture : `${API_BASE_URL}${user.profile_picture}`) : null;
+
+  const getInitials = (name) => {
+    if (!name) return "CK";
+    const parts = name.trim().split(" ");
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  };
 
   return (
     <header className="top-navbar">
@@ -64,8 +80,8 @@ function Navbar({ title, description }) {
           <MapPin size={17} />
 
           <div>
-            <span>Karnataka</span>
-            <small>Health Center</small>
+            <span>{userLocation}</span>
+            <small>Location / Center</small>
           </div>
 
           <ChevronDown size={14} />
@@ -85,15 +101,28 @@ function Navbar({ title, description }) {
         <NotificationBell />
 
         {/* PROFILE */}
-        <button className="navbar-profile">
+        <button
+          className="navbar-profile"
+          onClick={() => navigate("/profile")}
+          title="View Profile & Settings"
+        >
 
-          <div className="navbar-avatar">
-            {userName.charAt(0).toUpperCase()}
+          <div className="navbar-avatar" style={{ overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={userName}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                onError={(e) => { e.target.style.display = "none"; }}
+              />
+            ) : (
+              getInitials(userName)
+            )}
           </div>
 
-          <div className="navbar-profile-info">
+          <div className="profile-info">
             <strong>{userName}</strong>
-            <span>{userRole}</span>
+            <small>{userRole}</small>
           </div>
 
           <ChevronDown size={14} />

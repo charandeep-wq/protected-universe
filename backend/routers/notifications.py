@@ -30,8 +30,12 @@ def get_current_user_from_header(
         return None
 
     try:
-        scheme, token = authorization.split()
-        if scheme.lower() != "bearer":
+        parts = authorization.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return None
+
+        token = parts[1]
+        if not token or token in ("null", "undefined", "none") or len(token.split(".")) != 3:
             return None
 
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -49,7 +53,7 @@ def get_current_user_from_header(
                 return user
 
     except (JWTError, ValueError) as err:
-        logger.warning(f"Invalid Authorization token provided: {err}")
+        logger.debug(f"Invalid Authorization token format: {err}")
 
     return None
 
@@ -68,8 +72,8 @@ def fetch_notifications(
     db: Session = Depends(get_db)
 ):
     """
-    Retrieve healthcare worker notifications.
-    Strictly isolated to current logged-in healthcare worker and system broadcast notifications.
+    Retrieve ASHA worker notifications.
+    Strictly isolated to current logged-in ASHA worker and system broadcast notifications.
     """
     user_id = current_user.id if current_user else None
 

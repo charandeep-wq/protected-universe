@@ -30,10 +30,8 @@ function Login() {
   const { login, googleLogin } = useAuth();
 
   // State management
-  const [loginMethod, setLoginMethod] = useState("email");
-  const [role, setRole] = useState("healthcare");
+  const [role, setRole] = useState("parent");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -52,16 +50,26 @@ function Login() {
       return;
     }
 
-    switch (user.role) {
-      case "admin":
+    const normRole = (user.role || "").toLowerCase();
+
+    switch (normRole) {
+      case "head_admin":
+        navigate("/head-admin/dashboard", { replace: true });
+        break;
+      case "district_admin":
         navigate("/admin-dashboard", { replace: true });
         break;
       case "parent":
+      case "guide":
         navigate("/dashboard", { replace: true });
         break;
-      case "healthcare":
-      default:
+      case "asha_worker":
         navigate("/healthcare-dashboard", { replace: true });
+        break;
+      default:
+        setError(`Unrecognized or invalid role: ${user.role}. Contact support.`);
+        localStorage.removeItem("malnutrition_token");
+        localStorage.removeItem("malnutrition_user");
         break;
     }
   };
@@ -71,23 +79,12 @@ function Login() {
     setError("");
     setSuccess("");
 
-    if (loginMethod === "email") {
-      if (!email.trim()) {
-        setError("Please enter your email address.");
-        return;
-      }
-      if (!validateEmail(email)) {
-        setError("Please enter a valid email address.");
-        return;
-      }
+    if (!email.trim()) {
+      setError("Please enter your email address.");
+      return;
     }
-
-    if (loginMethod === "phone") {
-      if (!validatePhone(phone)) {
-        setError("Please enter a valid 10-digit mobile number.");
-        return;
-      }
-      setError("Phone authentication is not configured yet. Please use email or Google Login.");
+    if (!validateEmail(email)) {
+      setError("Please enter a valid email address.");
       return;
     }
 
@@ -131,26 +128,26 @@ function Login() {
     setEmail(demoEmail);
     setPassword(demoPassword);
     setError("");
-    setSuccess(`Signing in as Demo ${demoRole === "admin" ? "Administrator" : "Healthcare Worker"}...`);
+    const roleTitle =
+      demoRole === "admin"
+        ? "Administrator"
+        : demoRole === "parent"
+        ? "Parent / Normal User"
+        : "Healthcare Worker";
+    setSuccess(`Signing in as Demo ${roleTitle}...`);
 
     try {
       setSubmitting(true);
       const data = await login(demoEmail, demoPassword);
       if (data?.user) {
         redirectUser(data.user);
-        return;
       }
-    } catch {
-      const mockUser = {
-        id: "demo-user-123",
-        email: demoEmail,
-        full_name: "Demo " + (demoRole === "admin" ? "Administrator" : "Healthcare Worker"),
-        role: demoRole,
-        health_center: "Karnataka Regional Center"
-      };
-      localStorage.setItem("malnutrition_token", "demo-jwt-token-12345");
-      localStorage.setItem("malnutrition_user", JSON.stringify(mockUser));
-      redirectUser(mockUser);
+    } catch (err) {
+      setError(
+        err?.response?.data?.detail ||
+          err?.message ||
+          "Demo login failed."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -191,11 +188,20 @@ function Login() {
     onSuccess: (tokenResponse) => {
       handleGoogleAuthToken(tokenResponse.access_token);
     },
-    onError: () => {
-      setGoogleLoading(false);
-      setError("Google Sign-In was cancelled or failed to load.");
+    onError: (error) => {
+      console.warn("Google OAuth popup error / origin mismatch:", error);
+      setError("Google authentication popup closed or failed.");
     },
   });
+
+  const triggerGoogleLogin = () => {
+    try {
+      loginWithGoogle();
+    } catch (err) {
+      console.warn("Google popup launch error:", err);
+      setError("Failed to launch Google Sign-In.");
+    }
+  };
 
   const handleGoogleSuccess = (credentialResponse) => {
     if (credentialResponse?.credential) {
@@ -204,8 +210,8 @@ function Login() {
   };
 
   const handleGoogleError = () => {
-    setGoogleLoading(false);
-    setError("Google Sign-In was cancelled or failed to load.");
+    console.warn("Google Sign-In component error or cancelled");
+    setError("Google Sign-In was cancelled or failed.");
   };
 
   return (
@@ -298,97 +304,99 @@ function Login() {
             ====================================== */}
             <div className="role-selection-group">
               <label className="section-label">Select Portal Role</label>
-              <div className="role-cards-grid">
+              <div className="role-cards-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.8rem' }}>
                 <button
                   type="button"
-                  className={`role-card ${role === "healthcare" ? "active" : ""}`}
-                  onClick={() => {
-                    setRole("healthcare");
-                    setError("");
-                  }}
+                  className={`role-card ${role === "head_admin" ? "active" : ""}`}
+                  onClick={() => { setRole("head_admin"); setError(""); }}
+                  style={{ flex: '1 1 calc(33% - 0.8rem)' }}
                 >
-                  <div className="role-icon-wrapper">
-                    <Stethoscope size={20} />
-                  </div>
+                  <div className="role-icon-wrapper"><ShieldCheck size={20} /></div>
                   <div className="role-info">
-                    <strong>Healthcare Worker</strong>
-                    <small>Field Clinic & Diagnosis</small>
+                    <strong>Head Admin</strong>
+                    <small>System control</small>
                   </div>
-                  {role === "healthcare" && <Check className="role-check" size={16} />}
+                  {role === "head_admin" && <Check className="role-check" size={16} />}
                 </button>
 
                 <button
                   type="button"
-                  className={`role-card ${role === "admin" ? "active" : ""}`}
-                  onClick={() => {
-                    setRole("admin");
-                    setError("");
-                  }}
+                  className={`role-card ${role === "district_admin" ? "active" : ""}`}
+                  onClick={() => { setRole("district_admin"); setError(""); }}
+                  style={{ flex: '1 1 calc(33% - 0.8rem)' }}
                 >
-                  <div className="role-icon-wrapper">
-                    <Building size={20} />
-                  </div>
+                  <div className="role-icon-wrapper"><Building size={20} /></div>
                   <div className="role-info">
-                    <strong>Administrator</strong>
-                    <small>System & User Ops</small>
+                    <strong>District Admin</strong>
+                    <small>District operations</small>
                   </div>
-                  {role === "admin" && <Check className="role-check" size={16} />}
+                  {role === "district_admin" && <Check className="role-check" size={16} />}
+                </button>
+
+                <button
+                  type="button"
+                  className={`role-card ${role === "asha_worker" ? "active" : ""}`}
+                  onClick={() => { setRole("asha_worker"); setError(""); }}
+                  style={{ flex: '1 1 calc(33% - 0.8rem)' }}
+                >
+                  <div className="role-icon-wrapper"><Stethoscope size={20} /></div>
+                  <div className="role-info">
+                    <strong>ASHA Worker</strong>
+                    <small>Field diagnostics</small>
+                  </div>
+                  {role === "asha_worker" && <Check className="role-check" size={16} />}
                 </button>
 
                 <button
                   type="button"
                   className={`role-card ${role === "parent" ? "active" : ""}`}
-                  onClick={() => {
-                    setRole("parent");
-                    setError("");
-                  }}
+                  onClick={() => { setRole("parent"); setError(""); }}
+                  style={{ flex: '1 1 calc(50% - 0.4rem)' }}
                 >
-                  <div className="role-icon-wrapper">
-                    <Users size={20} />
-                  </div>
+                  <div className="role-icon-wrapper"><Users size={20} /></div>
                   <div className="role-info">
-                    <strong>Parent / Individual</strong>
-                    <small>Child Growth Tracking</small>
+                    <strong>Parent / Guardian</strong>
+                    <small>Growth tracking</small>
                   </div>
                   {role === "parent" && <Check className="role-check" size={16} />}
+                </button>
+
+                <button
+                  type="button"
+                  className={`role-card ${role === "guide" ? "active" : ""}`}
+                  onClick={() => { setRole("guide"); setError(""); }}
+                  style={{ flex: '1 1 calc(50% - 0.4rem)' }}
+                >
+                  <div className="role-icon-wrapper"><MapPinned size={20} /></div>
+                  <div className="role-info">
+                    <strong>Community Guide</strong>
+                    <small>Support tracking</small>
+                  </div>
+                  {role === "guide" && <Check className="role-check" size={16} />}
                 </button>
               </div>
             </div>
 
-            {/* ======================================
-                LOGIN METHOD TAB TOGGLE
-            ====================================== */}
-            <div className="method-tab-wrapper">
-              <button
-                type="button"
-                className={`method-tab ${loginMethod === "email" ? "active" : ""}`}
-                onClick={() => {
-                  setLoginMethod("email");
-                  setError("");
-                }}
-              >
-                <Mail size={16} />
-                <span>Email Address</span>
-              </button>
+            {/* ERROR ALERT */}
+            {error && (
+              <div className="alert-box alert-error" style={{ marginTop: '20px' }}>
+                <AlertCircle size={18} />
+                <span>{error}</span>
+              </div>
+            )}
 
-              <button
-                type="button"
-                className={`method-tab ${loginMethod === "phone" ? "active" : ""}`}
-                onClick={() => {
-                  setLoginMethod("phone");
-                  setError("");
-                }}
-              >
-                <Phone size={16} />
-                <span>Phone Number</span>
-              </button>
-            </div>
+            {/* SUCCESS ALERT */}
+            {success && (
+              <div className="alert-box alert-success" style={{ marginTop: '20px' }}>
+                <CheckCircle2 size={18} />
+                <span>{success}</span>
+              </div>
+            )}
 
             {/* ======================================
-                LOGIN FORM
+                LOGIN FORM (ALL ROLES)
             ====================================== */}
-            <form onSubmit={handleLogin} className="auth-form">
-              {loginMethod === "email" ? (
+              <form onSubmit={handleLogin} className="auth-form" style={{ marginTop: '20px' }}>
                 <div className="form-field">
                   <label htmlFor="email-input">Email Address</label>
                   <div className="input-with-icon">
@@ -398,145 +406,89 @@ function Login() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="e.g. doctor@hospital.org"
+                      placeholder={['parent', 'guide'].includes(role) ? "e.g. user@example.com" : "e.g. staff@nutrimap.org"}
                       autoComplete="email"
                     />
                   </div>
                 </div>
-              ) : (
+
                 <div className="form-field">
-                  <label htmlFor="phone-input">Mobile Phone Number</label>
+                  <div className="field-label-row">
+                    <label htmlFor="password-input">Password</label>
+                    <button
+                      type="button"
+                      className="forgot-link"
+                      onClick={() => navigate("/forgot-password")}
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
                   <div className="input-with-icon">
-                    <span className="country-prefix">+91</span>
+                    <Lock size={18} className="field-icon" />
                     <input
-                      id="phone-input"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) =>
-                        setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                      }
-                      placeholder="10-digit mobile number"
-                      maxLength="10"
+                      id="password-input"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your account password"
+                      autoComplete="current-password"
                     />
+                    <button
+                      type="button"
+                      className="toggle-eye-btn"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
                   </div>
                 </div>
-              )}
 
-              <div className="form-field">
-                <div className="field-label-row">
-                  <label htmlFor="password-input">Password</label>
-                  <button
-                    type="button"
-                    className="forgot-link"
-                    onClick={() => navigate("/forgot-password")}
-                  >
-                    Forgot Password?
-                  </button>
+                <div className="form-options-row">
+                  <label className="remember-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                    />
+                    <span>Keep me signed in</span>
+                  </label>
                 </div>
-                <div className="input-with-icon">
-                  <Lock size={18} className="field-icon" />
-                  <input
-                    id="password-input"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your account password"
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    className="toggle-eye-btn"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Toggle password visibility"
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-              </div>
 
-              <div className="form-options-row">
-                <label className="remember-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                  />
-                  <span>Keep me signed in</span>
-                </label>
-              </div>
-
-              {/* ERROR ALERT */}
-              {error && (
-                <div className="alert-box alert-error">
-                  <AlertCircle size={18} />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {/* SUCCESS ALERT */}
-              {success && (
-                <div className="alert-box alert-success">
-                  <CheckCircle2 size={18} />
-                  <span>{success}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className="submit-btn glow-effect"
-                disabled={submitting}
-              >
-                <span>{submitting ? "Signing in..." : "Sign In to Portal"}</span>
-                <ArrowRight size={18} />
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  className="submit-btn glow-effect"
+                  disabled={submitting}
+                >
+                  <span>{submitting ? "Signing in..." : "Sign In to Portal"}</span>
+                  <ArrowRight size={18} />
+                </button>
+              </form>
 
             {/* ======================================
-                GOOGLE SIGN IN DIVIDER & BUTTON
+                CONDITIONAL GOOGLE LOGIN (PARENT/GUIDE)
             ====================================== */}
-            <div className="divider-line">
-              <span>OR QUICK DEMO ACCESS (EVALUATION & VIVA)</span>
-            </div>
-
-            <div className="quick-demo-buttons-group" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "1rem" }}>
-              <button
-                type="button"
-                className="demo-quick-btn"
-                onClick={() => handleQuickDemoLogin("healthcare")}
-                style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#166534", padding: "0.6rem 0.8rem", borderRadius: "10px", fontWeight: "700", fontSize: "0.85rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.4rem" }}
-              >
-                <Stethoscope size={16} /> Healthcare Worker
-              </button>
-              <button
-                type="button"
-                className="demo-quick-btn"
-                onClick={() => handleQuickDemoLogin("admin")}
-                style={{ background: "#f0f9ff", border: "1px solid #bae6fd", color: "#075985", padding: "0.6rem 0.8rem", borderRadius: "10px", fontWeight: "700", fontSize: "0.85rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.4rem" }}
-              >
-                <Building size={16} /> Admin Portal
-              </button>
-            </div>
-
-            <div className="divider-line">
-              <span>OR SIGN IN WITH GOOGLE</span>
-            </div>
-
-            <div className="google-signin-wrapper">
-              <button
-                type="button"
-                className="custom-google-btn"
-                onClick={() => loginWithGoogle()}
-                disabled={googleLoading || submitting}
-              >
-                <svg className="google-icon-svg" viewBox="0 0 24 24" width="20" height="20">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                </svg>
-                <span>{googleLoading ? "Signing in with Google..." : "Continue with Google"}</span>
-              </button>
-            </div>
+            {['parent', 'guide'].includes(role) && (
+              <div className="google-signin-wrapper" style={{ marginTop: '20px' }}>
+                <div className="divider-line" style={{ marginBottom: '20px' }}>
+                  <span>OR SIGN IN WITH</span>
+                </div>
+                <button
+                  type="button"
+                  className="custom-google-btn"
+                  onClick={() => triggerGoogleLogin()}
+                  disabled={googleLoading || submitting}
+                >
+                  <svg className="google-icon-svg" viewBox="0 0 24 24" width="20" height="20">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                  </svg>
+                  <span>{googleLoading ? "Signing in with Google..." : "Continue with Google"}</span>
+                </button>
+              </div>
+            )}
 
             <div className="card-footer-note">
               <span>Don't have an account? </span>

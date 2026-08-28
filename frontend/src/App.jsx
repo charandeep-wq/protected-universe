@@ -21,11 +21,13 @@ import NutritionPlanner from "./pages/NutritionPlanner";
 import RiskMapping from "./pages/RiskMapping";
 import GrowthMonitoring from "./pages/GrowthMonitoring";
 import NotificationsPage from "./pages/NotificationsPage";
+import Profile from "./pages/Profile";
+import MethodologyPage from "./pages/MethodologyPage";
+import DemoLogin from "./pages/DemoLogin";
+import HeadAdminDashboard from "./pages/HeadAdminDashboard";
+
 
 import ProtectedRoute from "./components/ProtectedRoute";
-
-
-
 
 
 function App() {
@@ -52,6 +54,11 @@ function App() {
       />
 
       <Route
+        path="/demo"
+        element={<DemoLogin />}
+      />
+
+      <Route
         path="/forgot-password"
         element={<ForgotPassword />}
       />
@@ -64,7 +71,7 @@ function App() {
       <Route
         path="/healthcare-dashboard"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole="asha_worker">
             <HealthcareDashboard />
           </ProtectedRoute>
         }
@@ -73,7 +80,7 @@ function App() {
       <Route
         path="/child-registration"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "district_admin", "head_admin"]}>
             <ChildRegistration />
           </ProtectedRoute>
         }
@@ -82,7 +89,7 @@ function App() {
       <Route
         path="/risk-prediction"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "parent", "guide", "district_admin", "head_admin"]}>
             <RiskPrediction />
           </ProtectedRoute>
         }
@@ -91,7 +98,7 @@ function App() {
       <Route
         path="/prediction-history"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "district_admin", "head_admin"]}>
             <PredictionHistory />
           </ProtectedRoute>
         }
@@ -100,7 +107,7 @@ function App() {
       <Route
         path="/health-report"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "parent", "guide", "district_admin", "head_admin"]}>
             <HealthReport />
           </ProtectedRoute>
         }
@@ -109,7 +116,7 @@ function App() {
       <Route
         path="/nutrition-planner"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "parent", "district_admin", "head_admin"]}>
             <NutritionPlanner />
           </ProtectedRoute>
         }
@@ -118,7 +125,7 @@ function App() {
       <Route
         path="/nutrition"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "parent", "district_admin", "head_admin"]}>
             <NutritionPlanner />
           </ProtectedRoute>
         }
@@ -127,7 +134,7 @@ function App() {
       <Route
         path="/risk-map"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "district_admin", "head_admin"]}>
             <RiskMapping />
           </ProtectedRoute>
         }
@@ -136,7 +143,7 @@ function App() {
       <Route
         path="/gis-map"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "district_admin", "head_admin"]}>
             <RiskMapping />
           </ProtectedRoute>
         }
@@ -145,7 +152,7 @@ function App() {
       <Route
         path="/growth-monitoring"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "parent", "guide", "district_admin", "head_admin"]}>
             <GrowthMonitoring />
           </ProtectedRoute>
         }
@@ -154,8 +161,35 @@ function App() {
       <Route
         path="/notifications"
         element={
-          <ProtectedRoute allowedRole="healthcare">
+          <ProtectedRoute allowedRole={["asha_worker", "parent", "guide", "district_admin", "head_admin"]}>
             <NotificationsPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/methodology"
+        element={
+          <ProtectedRoute>
+            <MethodologyPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <Profile />
           </ProtectedRoute>
         }
       />
@@ -169,9 +203,18 @@ function App() {
           ================================ */}
 
       <Route
+        path="/head-admin/dashboard"
+        element={
+          <ProtectedRoute allowedRole="head_admin">
+            <HeadAdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
         path="/admin-dashboard"
         element={
-          <ProtectedRoute allowedRole="admin">
+          <ProtectedRoute allowedRole={["district_admin", "head_admin"]}>
             <AdminDashboard />
           </ProtectedRoute>
         }
@@ -185,7 +228,7 @@ function App() {
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute allowedRole="parent">
+          <ProtectedRoute allowedRole={["parent", "guide"]}>
             <FamilyDashboard />
           </ProtectedRoute>
         }

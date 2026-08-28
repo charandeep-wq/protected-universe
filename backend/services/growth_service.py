@@ -51,12 +51,12 @@ def evaluate_longitudinal_growth(measurements: List[Dict[str, Any]]) -> Dict[str
     
     if total_count == 1:
         return {
-            "status": "First Recorded Measurement",
+            "status": "Baseline Established",
             "delta_weight_kg": 0.0,
             "delta_height_cm": 0.0,
             "delta_muac_cm": 0.0,
             "days_monitored": 0,
-            "alerts": ["Baseline measurement established. Follow-up assessment recommended in 30 days."]
+            "alerts": ["Baseline growth measurement established. Follow-up assessment recommended in 30 days."]
         }
 
     prev_m = sorted_m[-2]

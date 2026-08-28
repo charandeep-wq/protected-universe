@@ -21,10 +21,13 @@ import {
   downloadGrowthPDF
 } from "../services/growthApi";
 
+import useAuth from "../hooks/useAuth";
 import { API_BASE_URL } from "../api/api";
 import "../styles/GrowthMonitoring.css";
 
 function GrowthMonitoring() {
+  const { user } = useAuth();
+  const isParent = user?.role === "parent";
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -32,6 +35,7 @@ function GrowthMonitoring() {
 
   const [registeredChildren, setRegisteredChildren] = useState([]);
   const [selectedCaseId, setSelectedCaseId] = useState(queryCaseId);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const [summaryData, setSummaryData] = useState(null);
   const [historyData, setHistoryData] = useState(null);
@@ -78,7 +82,7 @@ function GrowthMonitoring() {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
-      const list = Array.isArray(data) ? data : (data.records || []);
+      const list = data.predictions || data.records || (Array.isArray(data) ? data : []);
       if (res.ok && Array.isArray(list)) {
         setRegisteredChildren(list);
         if (!selectedCaseId && list.length > 0) {
@@ -115,6 +119,15 @@ function GrowthMonitoring() {
     setSelectedCaseId(caseId);
     setSearchParams({ childId: caseId });
   };
+
+  const filteredChildren = registeredChildren.filter((c) => {
+    if (!searchTerm.trim()) return true;
+    const term = searchTerm.trim().toLowerCase();
+    return (
+      (c.case_id && c.case_id.toLowerCase().includes(term)) ||
+      (c.person_name && c.person_name.toLowerCase().includes(term))
+    );
+  });
 
   const handleRecordMeasurement = async (payload) => {
     try {
@@ -174,27 +187,53 @@ function GrowthMonitoring() {
 
         <div className="growth-page-container">
           {/* ==========================================
-              CHILD SELECTOR BAR
+              CHILD SELECTOR & SEARCH BAR
               ========================================== */}
-          <div className="child-selector-card">
-            <div className="selector-left">
-              <UserCheck size={20} color="#0d9488" />
-              <span style={{ fontSize: "0.9rem", fontWeight: "700", color: "#334155" }}>
-                Select Registered Beneficiary:
-              </span>
-              <select
-                className="child-dropdown-select"
-                value={selectedCaseId}
-                onChange={handleSelectChild}
-              >
-                {registeredChildren.length === 0 && <option value="">No Registered Children Found</option>}
-                {registeredChildren.map((child) => (
-                  <option key={child.case_id} value={child.case_id}>
-                    {child.person_name || "Child"} ({child.case_id}) — {child.risk_category} [{child.intervention || "Growth Monitoring"}]
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="child-selector-card" style={{ flexWrap: "wrap", gap: "1rem" }}>
+            {isParent ? (
+              <div className="selector-left" style={{ alignItems: "center", gap: "0.75rem" }}>
+                <UserCheck size={20} color="#0d9488" />
+                <span style={{ fontSize: "0.9rem", fontWeight: "700", color: "#334155" }}>
+                  Monitored Child Record:
+                </span>
+                <span style={{ background: "#e0f2fe", color: "#0369a1", padding: "0.4rem 0.8rem", borderRadius: "8px", fontWeight: 700, fontSize: "0.9rem", border: "1px solid #bae6fd" }}>
+                  {summaryData?.child_name || "Beneficiary"} ({selectedCaseId || "Selected Child"})
+                </span>
+              </div>
+            ) : (
+              <div className="selector-left" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
+                <UserCheck size={20} color="#0d9488" />
+                <input
+                  type="text"
+                  placeholder="Search Child ID / Name..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={{
+                    padding: "0.45rem 0.8rem",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "0.88rem",
+                    outline: "none",
+                    width: "200px"
+                  }}
+                />
+                <span style={{ fontSize: "0.9rem", fontWeight: "700", color: "#334155" }}>
+                  Select Beneficiary:
+                </span>
+                <select
+                  className="child-dropdown-select"
+                  value={selectedCaseId}
+                  onChange={handleSelectChild}
+                >
+                  {filteredChildren.length === 0 && <option value="">No Matching Children</option>}
+                  {filteredChildren.map((child) => (
+                    <option key={child.case_id || child.id} value={child.case_id}>
+                      {child.person_name || child.child_name || "Registered Child"} ({child.case_id}) — {child.risk_category || "Low Risk"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <button
               className="btn-action primary"

@@ -26,6 +26,7 @@ DEFAULT_NFHS5_PATH = os.path.abspath(
 )
 
 STATE_NAME_MAP = {
+    "Maharastra": "Maharashtra",
     "Jammu & Kashmir": "Jammu and Kashmir",
     "Andaman & Nicobar Islands": "Andaman and Nicobar Islands",
     "Andaman & Nicobar": "Andaman and Nicobar Islands",

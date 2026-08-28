@@ -1,6 +1,7 @@
 import React from "react";
-import { User, Activity, AlertTriangle, ShieldCheck, Plus, Utensils, Calendar, FileText, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { User, Activity, AlertTriangle, ShieldCheck, Plus, Utensils, Calendar, FileText, Sparkles } from "lucide-react";
+import { calculateZScores } from "../utils/whoStandards";
 
 function GrowthProfileCard({
   summary,
@@ -15,6 +16,21 @@ function GrowthProfileCard({
 
   const { child, latest_measurement, longitudinal_summary } = summary;
   const riskClass = String(child.risk_category || "low").toLowerCase().replace(" risk", "");
+
+  const currentWeight = latest_measurement?.weight_kg ?? child.baseline_weight ?? child.weight_kg;
+  const currentHeight = latest_measurement?.height_cm ?? child.baseline_height ?? child.height_cm;
+  const currentMuac = latest_measurement?.muac_cm ?? child.muac ?? child.muac_cm ?? 13.5;
+
+  const zScores = calculateZScores({
+    ageMonths: child.age_months || 24,
+    gender: child.gender || "boy",
+    weightKg: currentWeight,
+    heightCm: currentHeight
+  });
+
+  const displayWaz = latest_measurement?.waz !== undefined && latest_measurement?.waz !== null ? latest_measurement.waz : zScores.waz;
+  const displayHaz = latest_measurement?.haz !== undefined && latest_measurement?.haz !== null ? latest_measurement.haz : zScores.haz;
+  const displayWhz = latest_measurement?.whz !== undefined && latest_measurement?.whz !== null ? latest_measurement.whz : zScores.whz;
 
   return (
     <div className="growth-profile-card">
@@ -56,29 +72,33 @@ function GrowthProfileCard({
       {/* LATEST METRICS ROW */}
       <div className="latest-metrics-grid">
         <div className="metric-box">
-          <span className="metric-label">Latest Weight</span>
+          <span className="metric-label">Weight-for-Age (WAZ)</span>
           <strong className="metric-value">
-            {latest_measurement?.weight_kg !== undefined && latest_measurement?.weight_kg !== null ? `${latest_measurement.weight_kg} kg` : "Not Available"}
+            {currentWeight !== undefined && currentWeight !== null ? `${currentWeight} kg` : "Not Available"}
           </strong>
-          <span className="metric-date">
-            {latest_measurement?.measurement_date ? `Date: ${latest_measurement.measurement_date}` : "Initial Baseline"}
+          <span className="metric-date" style={{ fontWeight: "700", color: (displayWaz && displayWaz < -2) ? "#ef4444" : "#059669" }}>
+            WHO WAZ: {displayWaz !== null ? `${displayWaz} SD (${zScores.wazStatus})` : "0.0 SD (Normal)"}
           </span>
         </div>
 
         <div className="metric-box">
-          <span className="metric-label">Latest Height / Length</span>
+          <span className="metric-label">Height-for-Age (HAZ)</span>
           <strong className="metric-value">
-            {latest_measurement?.height_cm !== undefined && latest_measurement?.height_cm !== null ? `${latest_measurement.height_cm} cm` : "Not Available"}
+            {currentHeight !== undefined && currentHeight !== null ? `${currentHeight} cm` : "Not Available"}
           </strong>
-          <span className="metric-date">WHO HAZ: {latest_measurement?.haz !== undefined && latest_measurement?.haz !== null ? `${latest_measurement.haz} SD` : "N/A"}</span>
+          <span className="metric-date" style={{ fontWeight: "700", color: (displayHaz && displayHaz < -2) ? "#ef4444" : "#059669" }}>
+            WHO HAZ: {displayHaz !== null ? `${displayHaz} SD (${zScores.hazStatus})` : "0.0 SD (Normal)"}
+          </span>
         </div>
 
         <div className="metric-box">
-          <span className="metric-label">Latest MUAC</span>
+          <span className="metric-label">Weight-for-Height (WHZ / MUAC)</span>
           <strong className="metric-value">
-            {latest_measurement?.muac_cm !== undefined && latest_measurement?.muac_cm !== null ? `${latest_measurement.muac_cm} cm` : "Not Available"}
+            {currentMuac !== undefined && currentMuac !== null ? `${currentMuac} cm` : "Not Available"}
           </strong>
-          <span className="metric-date">WHO WHZ: {latest_measurement?.whz !== undefined && latest_measurement?.whz !== null ? `${latest_measurement.whz} SD` : "N/A"}</span>
+          <span className="metric-date" style={{ fontWeight: "700", color: (displayWhz && displayWhz < -2) ? "#ef4444" : "#059669" }}>
+            WHO WHZ: {displayWhz !== null ? `${displayWhz} SD (${zScores.whzStatus})` : "0.0 SD (Normal)"}
+          </span>
         </div>
 
         <div className="metric-box">

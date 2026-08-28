@@ -40,3 +40,13 @@ ReactDOM.createRoot(
   </React.StrictMode>
 );
 
+// Register PWA Service Worker for offline field data collection
+if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((reg) => console.log("[PWA] Service Worker registered:", reg.scope))
+      .catch((err) => console.warn("[PWA] Service Worker registration failed:", err));
+  });
+}
+

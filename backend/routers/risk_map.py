@@ -13,6 +13,8 @@ from fastapi import APIRouter, Query, HTTPException, Depends, UploadFile, File
 from typing import Optional, Dict, Any
 from sqlalchemy.orm import Session
 
+from database.models import User
+from dependencies import require_head_admin
 from database.connection import get_db
 from services.risk_mapping_service import risk_mapping_service, DEFAULT_INDICATOR_WEIGHTS
 from services.ward_service import ward_service
@@ -42,6 +44,26 @@ def get_risk_map_data(
             status_code=500,
             detail={"success": False, "message": "Failed to load risk mapping data.", "error": str(e)}
         )
+
+@router.get("/risk-map/india")
+def get_india_overview(db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """Fetch nationwide overview statistics computed dynamically from database."""
+    try:
+        return risk_mapping_service.get_india_overview(db=db)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail={"success": False, "message": str(e)})
+
+@router.get("/risk-map/search")
+def search_risk_map_locations(
+    q: str = Query("", description="Search term for state, district, or ward"),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """Hierarchical search for states, districts, and wards."""
+    try:
+        results = risk_mapping_service.search_locations(query=q, db=db)
+        return {"success": True, "query": q, "total": len(results), "results": results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail={"success": False, "message": str(e)})
 
 @router.get("/risk-map/summary")
 def get_risk_map_summary(db: Session = Depends(get_db)) -> Dict[str, Any]:
@@ -223,6 +245,7 @@ def get_ward_profile(
 @router.post("/risk-map/import-wards")
 async def import_official_ward_dataset(
     file: UploadFile = File(...),
+    current_user: User = require_head_admin(),
     db: Session = Depends(get_db)
 ) -> Dict[str, Any]:
     """
@@ -254,8 +277,11 @@ async def import_official_ward_dataset(
         raise HTTPException(status_code=500, detail={"success": False, "message": "Import failed.", "error": str(e)})
 
 @router.post("/risk-map/recalculate")
-def recalculate_ward_risk_scores(db: Session = Depends(get_db)) -> Dict[str, Any]:
-    """Recalculate risk scores for all imported LGD ward records."""
+def recalculate_ward_risk_scores(
+    current_user: User = require_head_admin(),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """Recalculate risk scores for all imported LGD ward records. Restricted to Head Admin."""
     try:
         return risk_mapping_service.recalculate_ward_risk_scores(db)
     except Exception as e:

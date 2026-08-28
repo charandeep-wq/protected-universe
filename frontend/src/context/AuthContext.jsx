@@ -18,7 +18,7 @@ export const AuthContext = createContext(null);
 // BACKEND URL
 // =====================================================
 
-const API_URL = "http://127.0.0.1:9099";
+const API_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:9099";
 
 
 // =====================================================
@@ -271,6 +271,17 @@ export function AuthProvider({ children }) {
         error
       );
 
+      if (
+        error?.code ===
+        "ECONNABORTED"
+      ) {
+
+        console.error(
+          "BACKEND REQUEST TIMED OUT."
+        );
+
+      }
+
       throw error;
 
     }
@@ -329,9 +340,11 @@ export function AuthProvider({ children }) {
     // -----------------------------------------------
 
     const validRoles = [
-      "healthcare",
-      "admin",
       "parent",
+      "asha_worker",
+      "district_admin",
+      "head_admin",
+      "guide"
     ];
 
 
@@ -532,20 +545,7 @@ export function AuthProvider({ children }) {
       );
 
 
-      if (
-        error?.code ===
-        "ECONNABORTED"
-      ) {
-
-        console.error(
-          "BACKEND REQUEST TIMED OUT."
-        );
-
-      }
-
-
       throw error;
-
     }
 
   };
@@ -554,6 +554,67 @@ export function AuthProvider({ children }) {
   // ===================================================
   // LOGOUT
   // ===================================================
+
+  const demoLogin = async (demoRole = "parent") => {
+    try {
+      console.log("Calling backend demo login for role:", demoRole);
+      const response = await api.post("/auth/demo-login", { demo_role: demoRole });
+      const data = response.data;
+      if (data?.access_token && data?.user) {
+        localStorage.setItem(TOKEN_KEY, data.access_token);
+        localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+        setUser(data.user);
+        return { success: true, access_token: data.access_token, user: data.user };
+      }
+      throw new Error(data?.message || "Demo login failed");
+    } catch (err) {
+      console.warn("Backend demo login failed:", err);
+      throw err;
+    }
+  };
+
+  const fetchMe = async () => {
+    try {
+      const response = await api.get("/auth/me");
+      if (response.data?.user) {
+        const updated = response.data.user;
+        localStorage.setItem(USER_KEY, JSON.stringify(updated));
+        setUser(updated);
+        return updated;
+      }
+    } catch (err) {
+      console.warn("fetchMe failed:", err);
+    }
+    return user;
+  };
+
+  const updateProfile = async (payload) => {
+    const response = await api.put("/users/me", payload);
+    if (response.data?.user) {
+      const updated = response.data.user;
+      localStorage.setItem(USER_KEY, JSON.stringify(updated));
+      setUser(updated);
+      return updated;
+    }
+    throw new Error(response.data?.message || "Failed to update profile.");
+  };
+
+  const uploadProfilePhoto = async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await api.post("/users/me/profile-photo", formData, {
+      headers: { "Content-Type": "multipart/form-data" }
+    });
+
+    if (response.data?.user) {
+      const updated = response.data.user;
+      localStorage.setItem(USER_KEY, JSON.stringify(updated));
+      setUser(updated);
+      return updated;
+    }
+    throw new Error(response.data?.message || "Failed to upload profile photo.");
+  };
 
   const logout = () => {
 
@@ -575,7 +636,6 @@ export function AuthProvider({ children }) {
 
   };
 
-
   // ===================================================
   // AUTH STATE
   // ===================================================
@@ -588,6 +648,15 @@ export function AuthProvider({ children }) {
   // CONTEXT VALUE
   // ===================================================
 
+  const signup = async (payload) => {
+    try {
+      const response = await api.post("/auth/signup", payload);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  };
+
   const contextValue = {
 
     user,
@@ -598,9 +667,22 @@ export function AuthProvider({ children }) {
 
     googleLogin,
 
+    signup,
+
+    demoLogin,
+
+    fetchMe,
+
+    updateProfile,
+
+    uploadProfilePhoto,
+
     logout,
 
     isAuthenticated,
+
+    // The raw JWT token for components that need to pass it to the API
+    token: localStorage.getItem(TOKEN_KEY) || null,
 
   };
 

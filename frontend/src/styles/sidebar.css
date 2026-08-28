@@ -631,6 +631,17 @@ box-sizing: border-box;
   background: #f1faf5;
 }
 
+.sidebar-bottom-item.active {
+  color: #087d43;
+  background: linear-gradient(100deg, #e8faef, #f3fcf7);
+  box-shadow: inset 0 0 0 1px rgba(16, 174, 94, 0.12), 0 4px 14px rgba(16, 174, 94, 0.08);
+}
+
+.sidebar-bottom-item.active .bottom-icon {
+  color: #0ca65a;
+  background: #e2f7eb;
+}
+
 .bottom-icon {
   width: 31px;
   height: 31px;

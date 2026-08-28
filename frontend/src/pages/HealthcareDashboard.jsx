@@ -29,10 +29,14 @@ import {
 
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import useAuth from "../hooks/useAuth";
 import "../styles/Dashboard.css";
 
 function HealthcareDashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const displayName = user?.full_name || "Healthcare Officer";
 
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +59,8 @@ function HealthcareDashboard() {
           return;
         }
 
-        const response = await fetch("http://localhost:9099/predictions", {
+        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:9099";
+        const response = await fetch(`${API_BASE_URL}/predictions`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -71,13 +76,15 @@ function HealthcareDashboard() {
 
         if (data.success && Array.isArray(data.records)) {
           setPredictions(data.records);
+        } else if (data.success && Array.isArray(data.predictions)) {
+          setPredictions(data.predictions);
         } else {
           setPredictions([]);
         }
 
         // Also fetch nutrition plans count
         try {
-          const npResp = await fetch("http://localhost:9099/nutrition-plans", {
+          const npResp = await fetch(`${API_BASE_URL}/nutrition-plans`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           const npData = await npResp.json();
@@ -248,10 +255,10 @@ function HealthcareDashboard() {
               <span>WHO Growth Standard Calibrated Engine</span>
             </div>
             <h1>
-              Welcome Back, <span className="gradient-text">Healthcare Worker</span> 👋
+              Welcome back, <span className="gradient-text">{displayName}</span> 👋
             </h1>
             <p>
-              Here is your daily nutrition screening breakdown, risk status metrics, and regional case management overview.
+              Here’s your nutrition monitoring overview for today.
             </p>
           </div>
 

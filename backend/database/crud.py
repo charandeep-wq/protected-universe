@@ -14,7 +14,11 @@ from .models import (
     NutritionPlanRecord,
     GrowthMeasurementRecord,
     GrowthFollowUpRecord,
-    Notification
+    Notification,
+    AdminScope,
+    AuditLog,
+    WorkerAssignment,
+    WardSurvey,
 )
 
 
@@ -72,22 +76,22 @@ def create_prediction(
 # =====================================================
 
 def get_predictions(
-    db: Session
+    db: Session,
+    current_user: User = None
 ) -> list[ChildPrediction]:
 
-    return (
+    query = db.query(ChildPrediction)
+    
+    if current_user:
+        if current_user.role in ("parent", "guide"):
+            query = query.filter(ChildPrediction.created_by_user_id == current_user.id)
+        elif current_user.role in ("asha_worker", "district_admin"):
+            if current_user.district:
+                query = query.filter(ChildPrediction.district.ilike(current_user.district))
+                if current_user.state:
+                    query = query.filter(ChildPrediction.state.ilike(current_user.state))
 
-        db.query(
-            ChildPrediction
-        )
-
-        .order_by(
-            ChildPrediction.created_at.desc()
-        )
-
-        .all()
-
-    )
+    return query.order_by(ChildPrediction.created_at.desc()).all()
 
 
 # =====================================================
@@ -886,4 +890,199 @@ def has_recent_duplicate_notification(
 
     return query.first() is not None
 
+
+# =====================================================
+# AUDIT LOG CRUD
+# =====================================================
+
+def write_audit_log(
+    db: Session,
+    action: str,
+    outcome: str = "SUCCESS",
+    actor_user_id: int | None = None,
+    actor_role: str | None = None,
+    actor_email: str | None = None,
+    actor_state: str | None = None,
+    actor_district: str | None = None,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    ip_address: str | None = None,
+    metadata_json: dict | None = None,
+) -> AuditLog:
+    """Append an immutable audit event. Never fails silently."""
+    try:
+        entry = AuditLog(
+            action=action,
+            outcome=outcome,
+            actor_user_id=actor_user_id,
+            actor_role=actor_role,
+            actor_email=actor_email,
+            actor_state=actor_state,
+            actor_district=actor_district,
+            target_type=target_type,
+            target_id=str(target_id) if target_id is not None else None,
+            ip_address=ip_address,
+            metadata_json=metadata_json,
+        )
+        db.add(entry)
+        db.commit()
+        db.refresh(entry)
+        return entry
+    except Exception as e:
+        db.rollback()
+        print(f"[AuditLog WARNING] Failed to write audit event '{action}': {e}")
+        raise
+
+
+def get_audit_logs(
+    db: Session,
+    limit: int = 100,
+    offset: int = 0,
+    actor_user_id: int | None = None,
+    action: str | None = None,
+) -> list[AuditLog]:
+    """Paginated audit log retrieval for head_admin."""
+    query = db.query(AuditLog).order_by(AuditLog.created_at.desc())
+    if actor_user_id:
+        query = query.filter(AuditLog.actor_user_id == actor_user_id)
+    if action:
+        query = query.filter(AuditLog.action == action)
+    return query.offset(offset).limit(limit).all()
+
+
+# =====================================================
+# ADMIN SCOPE CRUD
+# =====================================================
+
+def create_admin_scope(
+    db: Session,
+    user_id: int,
+    state: str,
+    district: str,
+    created_by_head_admin_id: int,
+    local_body: str | None = None,
+    ward_pattern: str | None = None,
+) -> AdminScope:
+    """Create or replace an AdminScope record for a district_admin."""
+    try:
+        # Remove existing scope if any
+        existing = db.query(AdminScope).filter(AdminScope.user_id == user_id).first()
+        if existing:
+            db.delete(existing)
+            db.flush()
+
+        scope = AdminScope(
+            user_id=user_id,
+            state=state,
+            district=district,
+            local_body=local_body,
+            ward_pattern=ward_pattern,
+            created_by_head_admin_id=created_by_head_admin_id,
+        )
+        db.add(scope)
+        db.commit()
+        db.refresh(scope)
+        return scope
+    except Exception:
+        db.rollback()
+        raise
+
+
+def get_admin_scope(db: Session, user_id: int) -> AdminScope | None:
+    return db.query(AdminScope).filter(AdminScope.user_id == user_id, AdminScope.is_active == True).first()
+
+
+# =====================================================
+# WORKER ASSIGNMENT CRUD
+# =====================================================
+
+def create_worker_assignment(
+    db: Session,
+    worker_user_id: int,
+    assigned_by_user_id: int,
+    state: str,
+    district: str,
+    ward: str | None = None,
+) -> WorkerAssignment:
+    """Track who assigned a worker and in which scope."""
+    try:
+        assignment = WorkerAssignment(
+            worker_user_id=worker_user_id,
+            assigned_by_user_id=assigned_by_user_id,
+            state=state,
+            district=district,
+            ward=ward,
+        )
+        db.add(assignment)
+        db.commit()
+        db.refresh(assignment)
+        return assignment
+    except Exception:
+        db.rollback()
+        raise
+
+
+# =====================================================
+# GET ALL USERS (head_admin)
+# =====================================================
+
+def get_all_users(
+    db: Session,
+    role: str | None = None,
+    district: str | None = None,
+    limit: int = 200,
+    offset: int = 0,
+) -> list[User]:
+    """List users, optionally filtered by role and district."""
+    query = db.query(User).order_by(User.created_at.desc())
+    if role:
+        query = query.filter(User.role == role)
+    if district:
+        query = query.filter(User.district == district)
+    return query.offset(offset).limit(limit).all()
+
+
+# =====================================================
+# WARD SURVEY CRUD
+# =====================================================
+
+def create_ward_survey(
+    db: Session,
+    data: dict
+) -> WardSurvey:
+    try:
+        survey = WardSurvey(**data)
+        db.add(survey)
+        db.commit()
+        db.refresh(survey)
+        return survey
+    except Exception:
+        db.rollback()
+        raise
+
+
+def get_ward_surveys(
+    db: Session,
+    current_user: User = None,
+) -> list[WardSurvey]:
+    query = db.query(WardSurvey)
+    
+    if current_user:
+        if current_user.role in ("parent", "guide"):
+            # Parents shouldn't generally see ward surveys, but if needed, restrict to nothing
+            return []
+        elif current_user.role in ("asha_worker", "district_admin"):
+            if current_user.district:
+                query = query.filter(WardSurvey.district.ilike(current_user.district))
+                if current_user.state:
+                    query = query.filter(WardSurvey.state.ilike(current_user.state))
+                    
+    return query.order_by(WardSurvey.created_at.desc()).all()
+
+
+def get_ward_survey_by_id(
+    db: Session,
+    survey_id: str
+) -> WardSurvey | None:
+    return db.query(WardSurvey).filter(WardSurvey.survey_id == survey_id).first()
 

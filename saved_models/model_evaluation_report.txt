@@ -1,0 +1,19 @@
+NUTRIMAP MACHINE LEARNING MODEL EVALUATION REPORT
+============================================================
+Dataset: C:\Users\chara\OneDrive\Desktop\major program\dataset\intervention_dataset.csv
+Samples: 196611 | Features: 9 | Cross-Validation: 5-Fold Stratified
+
+Model: XGBoost Classifier (Primary)
+  Accuracy : 99.92% (+/- 0.01%)
+  Precision: 0.9992
+  Recall   : 0.9992
+  F1-Score : 0.9992
+  ROC-AUC  : 1.0000
+--------------------------------------------------
+Model: Random Forest Classifier (Baseline)
+  Accuracy : 100.00% (+/- 0.00%)
+  Precision: 1.0000
+  Recall   : 1.0000
+  F1-Score : 1.0000
+  ROC-AUC  : 1.0000
+--------------------------------------------------

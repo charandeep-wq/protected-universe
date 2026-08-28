@@ -254,6 +254,8 @@ class RiskMappingService:
                         "state": w.state_name,
                         "risk_score": r_score,
                         "risk_category": r_cat,
+                        "data_level": "Ward-Level Contextual Risk Estimate",
+                        "methodology_disclaimer": "NFHS-5 nutrition indicators are available at state/district level. Ward-level results represent contextual/estimated risk using available ward administrative and demographic data and should not be interpreted as direct NFHS-5 ward measurements.",
                         "data_completeness": risk.data_completeness if risk else 0.0,
                         "demographics": {
                             "population": demo.population if demo else None,
@@ -262,7 +264,7 @@ class RiskMappingService:
                             "households": demo.households if demo else None
                         },
                         "nfhs5_district_context": {
-                            "label": "NFHS-5 District Indicator (Not Ward Level)",
+                            "label": "NFHS-5 District Context — Not Ward-Level Measurement",
                             "district_name": w.district_name,
                             "stunting": float(nfhs_rec["stunting_pct"]) if nfhs_rec else None,
                             "wasting": float(nfhs_rec["wasting_pct"]) if nfhs_rec else None,
@@ -638,6 +640,128 @@ class RiskMappingService:
             "message": f"Successfully recalculated high-precision multi-factor risk scores for {updated_count} wards.",
             "updated_wards": updated_count
         }
+
+
+    def get_india_overview(self, db: Optional[Session] = None) -> Dict[str, Any]:
+        """Compute nationwide summary metrics dynamically from database & NFHS-5 data."""
+        districts = nfhs5_service.get_all_districts()
+        states = nfhs5_service.get_all_states()
+
+        total_districts = len(districts)
+        total_states = len(states)
+
+        low_count = sum(1 for d in districts if d["risk_category"] == "LOW")
+        mod_count = sum(1 for d in districts if d["risk_category"] == "MODERATE")
+        high_count = sum(1 for d in districts if d["risk_category"] == "HIGH")
+        sev_count = sum(1 for d in districts if d["risk_category"] == "SEVERE")
+
+        avg_stunting = round(float(np.mean([d["stunting_pct"] for d in districts])), 1) if districts else 35.5
+        avg_wasting = round(float(np.mean([d["wasting_pct"] for d in districts])), 1) if districts else 19.3
+        avg_underweight = round(float(np.mean([d["underweight_pct"] for d in districts])), 1) if districts else 32.1
+        avg_anemia = round(float(np.mean([d["child_anemia_pct"] for d in districts])), 1) if districts else 67.1
+
+        close_db = False
+        if db is None:
+            db = SessionLocal()
+            close_db = True
+        try:
+            total_screened = db.query(ChildPrediction).count()
+            ward_count = db.query(WardMaster).count()
+        finally:
+            if close_db:
+                db.close()
+
+        return {
+            "success": True,
+            "survey": "NFHS-5 (2019-2021)",
+            "total_areas": total_districts,
+            "total_states": total_states,
+            "total_districts": total_districts,
+            "total_wards": ward_count,
+            "total_screened_children": total_screened,
+            "risk_counts": {
+                "low": low_count,
+                "moderate": mod_count,
+                "high": high_count,
+                "severe": sev_count
+            },
+            "national_indicators": {
+                "stunting": avg_stunting,
+                "wasting": avg_wasting,
+                "underweight": avg_underweight,
+                "child_anemia": avg_anemia
+            }
+        }
+
+    def search_locations(self, query: str, db: Optional[Session] = None) -> List[Dict[str, Any]]:
+        """Search state, district, local body, or ward matching query."""
+        if not query or len(query.strip()) < 2:
+            return []
+
+        q = query.strip().lower()
+        results = []
+
+        # 1. Search states
+        states = nfhs5_service.get_all_states()
+        for s in states:
+            if q in s["state_name"].lower():
+                results.append({
+                    "id": f"state-{s['state_name']}",
+                    "name": s["state_name"],
+                    "type": "State",
+                    "state": s["state_name"],
+                    "district": "",
+                    "ward": "",
+                    "risk_score": s["risk_score"],
+                    "risk_category": s["risk_category"]
+                })
+
+        # 2. Search districts
+        districts = nfhs5_service.get_all_districts()
+        for d in districts:
+            if q in d["district_name"].lower():
+                results.append({
+                    "id": f"dist-{d['district_name']}",
+                    "name": d["district_name"],
+                    "type": "District",
+                    "state": d["state_name"],
+                    "district": d["district_name"],
+                    "ward": "",
+                    "risk_score": d["risk_score"],
+                    "risk_category": d["risk_category"]
+                })
+
+        # 3. Search wards if DB session available
+        close_db = False
+        if db is None:
+            db = SessionLocal()
+            close_db = True
+        try:
+            wards = db.query(WardMaster).filter(
+                (WardMaster.ward_name.ilike(f"%{q}%")) | (WardMaster.ward_code.ilike(f"%{q}%")) | (WardMaster.local_body_name.ilike(f"%{q}%"))
+            ).limit(25).all()
+
+            for w in wards:
+                risk_obj = db.query(WardRiskData).filter(WardRiskData.ward_code == w.ward_code).first()
+                score = risk_obj.final_risk_score if risk_obj else 35.0
+                cat = risk_obj.risk_category if risk_obj else "MODERATE"
+                results.append({
+                    "id": f"ward-{w.ward_code}",
+                    "name": f"{w.ward_name} ({w.local_body_name})",
+                    "type": "Ward",
+                    "state": w.state_name,
+                    "district": w.district_name,
+                    "local_body": w.local_body_name,
+                    "ward": w.ward_name,
+                    "ward_code": w.ward_code,
+                    "risk_score": score,
+                    "risk_category": cat
+                })
+        finally:
+            if close_db:
+                db.close()
+
+        return results[:30]
 
 
 risk_mapping_service = RiskMappingService()

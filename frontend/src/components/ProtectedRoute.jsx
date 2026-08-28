@@ -87,48 +87,39 @@ function ProtectedRoute({ children, allowedRole }) {
   // --------------------------------------------------
   // 3. Check required role
   // --------------------------------------------------
-  if (allowedRole && user.role !== allowedRole) {
-    console.log(
-      `ROLE MISMATCH → Required: ${allowedRole}, Actual: ${user.role}`
-    );
+  if (allowedRole) {
+    const allowedArr = Array.isArray(allowedRole) ? allowedRole : [allowedRole];
+    const allowedSet = new Set(allowedArr);
 
-    // Admin
-    if (user.role === "admin") {
-      return (
-        <Navigate
-          to="/admin-dashboard"
-          replace
-        />
+    if (!allowedSet.has(user.role)) {
+      console.log(
+        `ROLE MISMATCH → Required: ${allowedArr.join(" | ")}, Actual: ${user.role}`
       );
-    }
 
-    // Healthcare worker
-    if (user.role === "healthcare") {
-      return (
-        <Navigate
-          to="/healthcare-dashboard"
-          replace
-        />
-      );
-    }
+      if (user.role === "head_admin") {
+        return <Navigate to="/head-admin/dashboard" replace />;
+      }
+      
+      if (user.role === "district_admin") {
+        return <Navigate to="/admin-dashboard" replace />;
+      }
+      
+      if (user.role === "asha_worker") {
+        return <Navigate to="/healthcare-dashboard" replace />;
+      }
+      
+      if (user.role === "parent" || user.role === "guide") {
+        return <Navigate to="/dashboard" replace />;
+      }
 
-    // Parent
-    if (user.role === "parent") {
-      return (
-        <Navigate
-          to="/parent-dashboard"
-          replace
-        />
-      );
+      // Unknown role -> clear auth state
+      console.error(`Unknown role '${user.role}' detected. Clearing authentication state.`);
+      localStorage.removeItem("malnutrition_token");
+      localStorage.removeItem("malnutrition_user");
+      // Hard reload to clear context state fully and safely
+      window.location.href = "/login";
+      return null;
     }
-
-    // Unknown role
-    return (
-      <Navigate
-        to="/"
-        replace
-      />
-    );
   }
 
   // --------------------------------------------------

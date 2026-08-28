@@ -24,6 +24,41 @@ export async function getRiskMapData(level = "state", riskLevel = "all", indicat
   return data;
 }
 
+export async function getIndiaOverview() {
+  const token = localStorage.getItem("malnutrition_token");
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${API_BASE_URL}/risk-map/india`, {
+    method: "GET",
+    headers
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.detail?.message || "Failed to load India overview statistics.");
+  }
+  return data;
+}
+
+export async function searchLocations(query = "") {
+  if (!query || query.trim().length < 2) return { success: true, results: [] };
+  const token = localStorage.getItem("malnutrition_token");
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${API_BASE_URL}/risk-map/search?q=${encodeURIComponent(query)}`, {
+    method: "GET",
+    headers
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.detail?.message || "Failed to search locations.");
+  }
+  return data;
+}
+
 export async function getRiskMapSummary() {
   const token = localStorage.getItem("malnutrition_token");
   const headers = { "Content-Type": "application/json" };
